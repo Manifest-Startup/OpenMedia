@@ -16,7 +16,8 @@ import { z } from 'zod';
 import {
   agentInterfaces, attribution, honestStatus, licenses, mission, neverDefaults, philosophy, principles, promise, promises, roadmap, sourceRepository, surfaces, tagline,
 } from '../../../src/domain/about';
-import { AccountEdition, editionHasTool, paymentRails } from '../../../src/domain/agentEditions';
+import { AccountEdition, editionForTokenPath, editionHasTool, paymentRails } from '../../../src/domain/agentEditions';
+import { toolHints } from '../../../src/domain/agentToolHints';
 import { chatNetworks, unreachableChatNetworks } from '../../../src/domain/chatNetworks';
 import { authorNetworks, fetchAuthorPosts } from '../../../src/connectors/networkAuthors';
 import { farcasterProfile, networkConnectors, snapchain } from '../../../src/connectors/networkFeeds';
@@ -148,7 +149,7 @@ export const INBOX_MAIL_ROWS = 150;
 export function isAgentPath(pathname: string, method: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (isSitePath(path) || path === '/agent/identity' || path === '/ask' || path === '/feeds/posts.jsonl' || path.startsWith('/v1/auth/')) return true;
-  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp', '/me/mcp', '/me/directory/mcp'].includes(path)) return true;
+  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp'].includes(path) || editionForTokenPath(path)) return true;
   if (['/v1/feed', '/v1/search', '/v1/networks', '/v1/settings', '/v1/about', '/v1/events/upcoming', '/v1/transparency', '/v1/jobs', '/v1/profile-preview', '/v1/web-feeds/preview'].includes(path)) return true;
   if (path === '/v1/lenses' || path.startsWith('/v1/lenses/')) return true;
   if (path.startsWith('/v1/operator/') || path.startsWith('/v1/verification-tasks')) return true;
@@ -2028,7 +2029,7 @@ function tool(server: McpServer, name: string, config: { title: string; descript
     title: config.title,
     description: config.description,
     inputSchema: z.object(config.input),
-    annotations: { readOnlyHint: config.readOnly, openWorldHint: true, destructiveHint: !config.readOnly && /^(delete|remove|clear)_/.test(name) },
+    annotations: toolHints(name, config.readOnly),
     ...(config.view ? { _meta: { ui: { resourceUri: config.view }, 'openai/outputTemplate': config.view } } : {}),
   }, (async (args: Record<string, unknown>) => {
     try { return result(await run(args ?? {}), Boolean(config.view)); } catch (error) { return failure(error); }
@@ -2786,7 +2787,7 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
   if (agent && !(await withinLimit(env.PUBLIC_API_RATE_LIMITER, agent))) return limited();
   // Bodies on these routes are small JSON; refuse large ones before reading them. A LinkedIn PDF
   // (up to 2 MB, sent as base64) is the one larger body.
-  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || path === '/me/mcp' || path === '/me/directory/mcp' ? 3_000_000 : 262_144;
+  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || editionForTokenPath(path) ? 3_000_000 : 262_144;
   if (Number(request.headers.get('content-length') ?? '0') > bodyLimit) return json({ error: { code: 'too_large', message: 'The request body is too large.' } }, 0, 413);
   try {
     if (path === '/ask' && (request.method === 'POST' || request.method === 'GET')) return nlwebAsk(request, env, origin);
@@ -2829,9 +2830,10 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { ...publicHeaders, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     if (path === '/.well-known/mcp.json' || path === '/.well-known/mcp-server') return json(serverCard(origin), 3600);
     if (path === '/open/mcp') return withCors(await openMcp(env, origin).fetch(request));
-    if (path === '/me/mcp' || path === '/me/directory/mcp') {
+    const edition = editionForTokenPath(path);
+    if (edition) {
       const account = await Account.fromRequest(request, env, origin, internal);
-      return withCors(await accountMcp(env, origin, account, path === '/me/mcp' ? 'full' : 'directory').fetch(request));
+      return withCors(await accountMcp(env, origin, account, edition).fetch(request));
     }
 
     if (request.method === 'GET' && path === '/v1/feed') {
