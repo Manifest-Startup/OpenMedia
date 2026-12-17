@@ -102,6 +102,7 @@ function ProductRow({ product, post, crossPosting, bridges }: { product: Connect
   const startChats = () => product.chat && bridges.consent(product.chat, name);
   const detail = post?.account
     ? `Posting as ${post.account.handle}`
+    : post?.elsewhere && canPost ? `Connected as ${post.elsewhere.handle} on another device. Connect here to post from this one too.`
     : chatConnected ? bridgeLoginSummary(chat!)
       : post && !post.availability.available && post.availability.setup === 'device' && !chat ? post.availability.reason
         : [chat || !product.post ? connectionAbilities(product) : 'Posts', about[product.post ?? '']].filter(Boolean).join(' · ');

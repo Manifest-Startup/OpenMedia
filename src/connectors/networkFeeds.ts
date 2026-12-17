@@ -3,7 +3,6 @@ import {
   LensPostRecord, minimumLensAccountScore, NetworkId, networks, socialPostFromDeso, socialPostFromFarcaster, socialPostFromHive,
   socialPostFromLens, quotedPostFromFarcaster,
 } from '../domain/networkPosts';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { mentionedFids, quotedCast } from '../domain/farcasterCasts';
 import { clipPosts, QuotedPost, SocialPost } from '../domain/posts';
@@ -107,7 +106,8 @@ let followedChannels: { fid: number; at: number; channels: Promise<FarcasterChan
  * The list is kept for 30 minutes.
  */
 export async function farcasterFeedChannels(): Promise<FarcasterChannel[]> {
-  const fid = Number(await AsyncStorage.getItem(farcasterAccountFidKey).catch(() => null));
+  // The account vault (ADR 0049) loads only when the feed asks; signed out, it is locked and the defaults are read.
+  const fid = Number(await import('../auth/connectionVault').then((vault) => vault.connectionRecords().getItem(farcasterAccountFidKey)).catch(() => null));
   if (!Number.isSafeInteger(fid) || fid <= 0) return farcasterChannels;
   if (!followedChannels || followedChannels.fid !== fid || Date.now() - followedChannels.at > 30 * 60_000) {
     const channels = requestJSON<{ result?: { channels?: { id?: string; url?: string }[] } }>(`https://api.farcaster.xyz/v1/user-following-channels?fid=${fid}&limit=8`)

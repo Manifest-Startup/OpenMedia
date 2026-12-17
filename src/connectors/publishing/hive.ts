@@ -1,7 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-import { networkSecretStorage as deviceSecretStorage } from '../../auth/networkSecretStorage';
+import { connectionRecords, connectionSecrets as deviceSecretStorage } from '../../auth/connectionVault';
 import { hivePermlink } from '../../domain/crossPosting';
 import { hiveAuthBroadcast, HiveAuthSession, hiveAuthLogin } from './hiveAuth';
 import { InteractionTarget } from '../../domain/postInteractions';
@@ -47,7 +46,7 @@ async function waitForKeychain(timeoutMs = 1500): Promise<HiveKeychain | undefin
 }
 
 async function load(): Promise<string | undefined> {
-  const name = await AsyncStorage.getItem(accountKey);
+  const name = await connectionRecords().getItem(accountKey);
   return name && /^[a-z][a-z0-9.-]{2,15}$/.test(name) ? name : undefined;
 }
 
@@ -82,7 +81,7 @@ export const hivePublisher: PublishingConnector = {
       } finally {
         showApproval(undefined);
       }
-      await AsyncStorage.setItem(accountKey, name);
+      await connectionRecords().setItem(accountKey, name);
       return toAccount(name);
     }
     const extension = await waitForKeychain();
@@ -94,12 +93,12 @@ export const hivePublisher: PublishingConnector = {
         if (response.success && username) resolve(username); else reject(new PublishingError('Hive Keychain didn’t confirm an account.'));
       }, undefined, 'Connect Open Media');
     });
-    await AsyncStorage.setItem(accountKey, name);
+    await connectionRecords().setItem(accountKey, name);
     return toAccount(name);
   },
 
   async disconnect() {
-    await AsyncStorage.removeItem(accountKey);
+    await connectionRecords().removeItem(accountKey);
     await deviceSecretStorage().removeItem(sessionKey);
   },
 

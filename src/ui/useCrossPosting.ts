@@ -17,6 +17,11 @@ export interface CrossPostNetworkState {
   textRequest?: TextRequest;
   /** How to revoke Open Media's access on the network itself. */
   revokeHint?: string;
+  /**
+   * Connected on another of the person's devices (the account records it) but not on this one.
+   * Keys never leave the device that made them, so this device connects on its own (ADR 0049).
+   */
+  elsewhere?: { handle: string };
 }
 
 interface Snapshot { loaded: boolean; preferences: CrossPostPreferences; networks: CrossPostNetworkState[] }
@@ -47,6 +52,8 @@ function updateNetwork(network: DestinationId, change: Partial<CrossPostNetworkS
 
 function load() {
   loading ??= (async () => {
+    // Move anything an older version left unsealed into this account's vault (ADR 0049).
+    await import('../auth/connectionVault').then((vault) => vault.adoptLegacyConnections()).catch(() => undefined);
     const preferences = await loadCrossPostPreferences();
     const networks = await Promise.all(crossPostNetworks.map(async (network): Promise<CrossPostNetworkState> => {
       const connector = await publishingConnector(network);
@@ -65,9 +72,15 @@ function load() {
  * defaults saved with the account, which an agent may have changed (ADR 0048).
  */
 async function syncWithAccount(networks: CrossPostNetworkState[]) {
-  const { reportNetworkConnection, loadPostingDefaults } = await relay();
+  const { reportNetworkConnection, loadReportedConnections } = await relay();
   await Promise.all(networks.filter((item) => item.account).map((item) => reportNetworkConnection(item.network, item.account!, !snapshot.preferences.excludedByDefault.includes(item.network))));
-  const saved = await loadPostingDefaults();
+  const reported = await loadReportedConnections();
+  const saved: Partial<Record<DestinationId, boolean>> = Object.fromEntries(reported.map((row) => [row.network, row.postsByDefault]));
+  const elsewhere = new Map(reported.map((row) => [row.network, row.handle]));
+  update((current) => ({ ...current, networks: current.networks.map((item) => {
+    const handle = item.account ? undefined : elsewhere.get(item.network);
+    return handle === item.elsewhere?.handle ? item : { ...item, elsewhere: handle ? { handle } : undefined };
+  }) }));
   const excluded = new Set(snapshot.preferences.excludedByDefault);
   for (const item of networks) {
     const included = item.account ? saved[item.network] : undefined;
@@ -102,7 +115,7 @@ export async function connectNetwork(network: DestinationId): Promise<void> {
       controller.signal.addEventListener('abort', () => reject(new PublishingError('Connecting was cancelled.')), { once: true });
     }).finally(() => { pendingText.delete(network); updateNetwork(network, { textRequest: undefined }); });
     const account = await (await publishingConnector(network)).connect({ signal: controller.signal, showApproval: (approval) => updateNetwork(network, { approval }), requestText });
-    updateNetwork(network, { account, busy: false, approval: undefined });
+    updateNetwork(network, { account, busy: false, approval: undefined, elsewhere: undefined });
     quietly(relay().then(({ reportNetworkConnection }) => reportNetworkConnection(network, account, !snapshot.preferences.excludedByDefault.includes(network))));
   } catch (error) {
     updateNetwork(network, { busy: false, approval: undefined, error: controller.signal.aborted ? '' : error instanceof Error ? error.message : 'Connecting didn’t finish. Try again.' });

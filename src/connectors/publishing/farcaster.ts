@@ -1,10 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ed25519 } from '@noble/curves/ed25519';
 import { getRandomValues } from 'expo-crypto';
 import QRCode from 'qrcode';
 import { Linking, Platform } from 'react-native';
 
-import { deviceSecretStorage, getAPIAccessToken } from '../../auth/supabase';
+import { getAPIAccessToken } from '../../auth/supabase';
+import { connectionRecords, connectionSecrets as deviceSecretStorage } from '../../auth/connectionVault';
 import { farcasterAccountFidKey } from '../networkFeeds';
 import { farcasterProfileFromUserData } from '../../domain/networkPosts';
 import { castWithMentions, mentionCandidates } from '../../domain/farcasterCasts';
@@ -76,7 +76,7 @@ export const farcasterPublisher: PublishingConnector = {
   async account() {
     const stored = await load();
     // Connections made before ADR 0039 didn't record the account number for the feed.
-    if (stored) AsyncStorage.setItem(farcasterAccountFidKey, String(stored.fid)).catch(() => undefined);
+    if (stored) connectionRecords().setItem(farcasterAccountFidKey, String(stored.fid)).catch(() => undefined);
     return stored ? toAccount(stored) : undefined;
   },
 
@@ -105,7 +105,7 @@ export const farcasterPublisher: PublishingConnector = {
           const userData = await fetch(`${snapchainNode}/v1/userDataByFid?fid=${fid}`).then((item) => item.json()).catch(() => ({ messages: [] })) as { messages?: Parameters<typeof farcasterProfileFromUserData>[1] };
           const stored = { fid, privateKey: toHex(privateKey), username: farcasterProfileFromUserData(fid, userData.messages ?? []).username ?? `fid:${fid}` };
           await deviceSecretStorage().setItem(storageKey, JSON.stringify(stored));
-          await AsyncStorage.setItem(farcasterAccountFidKey, String(fid)).catch(() => undefined);
+          await connectionRecords().setItem(farcasterAccountFidKey, String(fid)).catch(() => undefined);
           return toAccount(stored);
         }
       }
@@ -118,7 +118,7 @@ export const farcasterPublisher: PublishingConnector = {
 
   async disconnect() {
     await deviceSecretStorage().removeItem(storageKey);
-    await AsyncStorage.removeItem(farcasterAccountFidKey).catch(() => undefined);
+    await connectionRecords().removeItem(farcasterAccountFidKey).catch(() => undefined);
   },
 
   async publish(content) {

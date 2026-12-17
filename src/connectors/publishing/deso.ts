@@ -1,8 +1,8 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import { deviceSecretStorage } from '../../auth/supabase';
+import { connectionRecords, connectionSecrets } from '../../auth/connectionVault';
+import { desoIdentityKeys } from '../../domain/networkSessionKeys';
 import { CrossPostVideo } from '../../domain/crossPosting';
 import { videoExtension } from '../../domain/postVideo';
 import { prepareNativeCrypto } from './nativeCrypto';
@@ -27,34 +27,18 @@ let sdk: Promise<DesoSdk> | undefined;
 
 /**
  * DeSo Identity's state includes the derived key's signing seed, so on phones it lives in the
- * Keychain/Keystore. Values an older version left in AsyncStorage move over
- * the first time they are read, and the plain copy is removed.
+ * signed-in person's account vault in the Keychain/Keystore (ADR 0049): locked on sign-out, back
+ * when they sign in again. Values an older version left elsewhere move in the first time they are read.
  */
-const desoIdentityKeys = ['desoActivePublicKey', 'desoIdentityUsers', 'desoLoginKeyPair'];
-
 function desoSecretStorage() {
-  const secure = deviceSecretStorage();
+  const secure = connectionSecrets();
   return {
-    async getItem(key: string) {
-      const value = await secure.getItem(key);
-      if (value != null) return value;
-      const legacy = await AsyncStorage.getItem(key);
-      if (legacy == null) return null;
-      await secure.setItem(key, legacy);
-      await AsyncStorage.removeItem(key);
-      return legacy;
-    },
-    async setItem(key: string, value: string) {
-      await secure.setItem(key, value);
-      await AsyncStorage.removeItem(key);
-    },
-    async removeItem(key: string) {
-      await secure.removeItem(key);
-      await AsyncStorage.removeItem(key);
-    },
+    getItem: (key: string) => secure.getItem(key).catch(() => null),
+    setItem: (key: string, value: string) => secure.setItem(key, value),
+    removeItem: (key: string) => secure.removeItem(key),
     /** Only DeSo's own keys, never the Open Media session kept in the same secure store. */
     async clear() {
-      for (const key of desoIdentityKeys) await this.removeItem(key);
+      for (const key of desoIdentityKeys) await secure.removeItem(key);
     },
   };
 }
@@ -88,7 +72,7 @@ function desoSdk() {
 interface StoredDeso { publicKey: string; username: string }
 
 async function load(): Promise<StoredDeso | undefined> {
-  try { return JSON.parse((await AsyncStorage.getItem(accountKey)) ?? 'null') ?? undefined; } catch { return undefined; }
+  try { return JSON.parse((await connectionRecords().getItem(accountKey)) ?? 'null') ?? undefined; } catch { return undefined; }
 }
 
 function toAccount(stored: StoredDeso): NetworkAccount {
@@ -132,12 +116,12 @@ export const desoPublisher: PublishingConnector = {
     if (!publicKey) throw new PublishingError('DeSo sign-in didn’t finish. Try again.');
     const profile = await deso.getSingleProfile({ PublicKeyBase58Check: publicKey, NoErrorOnMissing: true }).catch(() => undefined);
     const stored = { publicKey, username: profile?.Profile?.Username || publicKey };
-    await AsyncStorage.setItem(accountKey, JSON.stringify(stored));
+    await connectionRecords().setItem(accountKey, JSON.stringify(stored));
     return toAccount(stored);
   },
 
   async disconnect() {
-    await AsyncStorage.removeItem(accountKey);
+    await connectionRecords().removeItem(accountKey);
     const deso = await desoSdk();
     await deso.identity.logout().catch(() => undefined);
   },

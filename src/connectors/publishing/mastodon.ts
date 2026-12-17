@@ -1,8 +1,7 @@
 import { sha256 } from '@noble/hashes/sha256';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getRandomValues } from 'expo-crypto';
 
-import { networkSecretStorage as deviceSecretStorage } from '../../auth/networkSecretStorage';
+import { connectionRecords, connectionSecrets as deviceSecretStorage } from '../../auth/connectionVault';
 import { mastodonServer } from '../../domain/openNetworkPosts';
 import { newOAuthState, oauthRedirectURI, runOAuthWindow } from './oauthWindow';
 import { NetworkAccount, PublishingConnector, PublishingError } from './types';
@@ -47,12 +46,12 @@ async function api<T>(server: string, path: string, init: { method?: string; tok
 /** One registration per server and device, reused on reconnect. */
 async function registeredApp(server: string): Promise<RegisteredApp> {
   const redirectURI = oauthRedirectURI();
-  const apps = JSON.parse((await AsyncStorage.getItem(appsKey).catch(() => null)) ?? '{}') as Record<string, RegisteredApp>;
+  const apps = JSON.parse((await connectionRecords().getItem(appsKey).catch(() => null)) ?? '{}') as Record<string, RegisteredApp>;
   const existing = apps[server];
   if (existing?.redirectURI === redirectURI) return existing;
   const created = await api<{ client_id: string; client_secret: string }>(server, '/api/v1/apps', { body: { client_name: 'Open Media', redirect_uris: redirectURI, scopes, website: 'https://openmedia.site' } });
   const app = { clientId: created.client_id, clientSecret: created.client_secret, redirectURI };
-  await AsyncStorage.setItem(appsKey, JSON.stringify({ ...apps, [server]: app }));
+  await connectionRecords().setItem(appsKey, JSON.stringify({ ...apps, [server]: app }));
   return app;
 }
 
@@ -104,7 +103,7 @@ export const mastodonPublisher: PublishingConnector = {
   async disconnect() {
     const stored = await load();
     if (stored) {
-      const apps = JSON.parse((await AsyncStorage.getItem(appsKey).catch(() => null)) ?? '{}') as Record<string, RegisteredApp>;
+      const apps = JSON.parse((await connectionRecords().getItem(appsKey).catch(() => null)) ?? '{}') as Record<string, RegisteredApp>;
       const app = apps[stored.server];
       if (app) await api(stored.server, '/oauth/revoke', { body: { client_id: app.clientId, client_secret: app.clientSecret, token: stored.token } }).catch(() => undefined);
     }

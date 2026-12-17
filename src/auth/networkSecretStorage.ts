@@ -42,8 +42,20 @@ async function encryptionKey(): Promise<CryptoKey | undefined> {
     const existing = await request(database.transaction(storeName, 'readonly').objectStore(storeName).get(keyName)) as CryptoKey | undefined;
     if (existing) return existing;
     const created = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    await request(database.transaction(storeName, 'readwrite').objectStore(storeName).put(created, keyName));
-    return created;
+    // Check and store in one transaction: two tabs opening at once must end up with the same key,
+    // or whatever one of them sealed could never be opened again (ADR 0049).
+    return new Promise<CryptoKey>((resolve, reject) => {
+      const store = database.transaction(storeName, 'readwrite').objectStore(storeName);
+      const reading = store.get(keyName);
+      reading.onerror = () => reject(reading.error);
+      reading.onsuccess = () => {
+        const winner = reading.result as CryptoKey | undefined;
+        if (winner) { resolve(winner); return; }
+        const writing = store.add(created, keyName);
+        writing.onerror = () => reject(writing.error);
+        writing.onsuccess = () => resolve(created);
+      };
+    });
   })().catch(() => { keyPromise = undefined; return undefined; });
   return keyPromise;
 }
