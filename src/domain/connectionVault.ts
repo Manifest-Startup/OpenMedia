@@ -84,14 +84,22 @@ export function openValue(key: Uint8Array, name: string, stored: string): string
   }
 }
 
+/** Open Media user IDs are UUIDs; other `owner` fields (a Lens wallet address `0x…`) are not. */
+const openMediaUserId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Whether an unsealed value from an older version may join `owner`'s vault. Connections made by
- * another account (X, Threads, LinkedIn, Instagram and Facebook records name their `owner`) never do.
+ * another Open Media account (X, Threads, LinkedIn, Instagram and Facebook records name their
+ * `owner` by user ID) never do. An `owner` that isn't an Open Media user ID means something else to
+ * its network (Lens keeps the wallet address there) and says nothing about who made the connection.
  */
 export function legacyBelongsTo(value: string, owner: string): boolean {
   try {
     const parsed = JSON.parse(value) as unknown;
-    if (parsed && typeof parsed === 'object' && 'owner' in parsed) return (parsed as { owner: unknown }).owner === owner;
+    if (parsed && typeof parsed === 'object' && 'owner' in parsed) {
+      const recorded = (parsed as { owner: unknown }).owner;
+      if (typeof recorded === 'string' && openMediaUserId.test(recorded)) return recorded.toLowerCase() === owner.toLowerCase();
+    }
   } catch { /* Not JSON (a Hive username, a Farcaster FID): no owner recorded. */ }
   return true;
 }
@@ -121,10 +129,12 @@ export function createConnectionVault(dependencies: VaultDependencies): Connecti
     for (const source of legacy) {
       const value = await source.getItem(name).catch(() => null);
       if (value === null) continue;
-      // Remove every old copy first: an old value must never stay readable by the next account.
-      await Promise.all(legacy.map((each) => each.removeItem(name).catch(() => undefined)));
-      if (!legacyBelongsTo(value, owner)) return null;
+      const removeOldCopies = () => Promise.all(legacy.map((each) => each.removeItem(name).catch(() => undefined)));
+      if (!legacyBelongsTo(value, owner)) { await removeOldCopies(); return null; }
+      // Sealed copy first, then the old ones go: a failed write (storage full) leaves the old copy
+      // to try again next time instead of losing the connection. Sign-out erases what is left.
       await storage.setItem(vaultName(owner, name), sealValue(key, vaultName(owner, name), value, dependencies.random));
+      await removeOldCopies();
       return value;
     }
     return null;

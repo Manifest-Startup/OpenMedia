@@ -129,6 +129,29 @@ test('names, keys and ownership checks', () => {
   assert.ok(legacyBelongsTo('plain-handle', alice));
   assert.ok(legacyBelongsTo(JSON.stringify({ owner: alice }), alice));
   assert.ok(!legacyBelongsTo(JSON.stringify({ owner: bob }), alice));
+  assert.ok(legacyBelongsTo(JSON.stringify({ owner: '0x52908400098527886E0F7030069857D2E4169EE7', refreshToken: 'r' }), alice), 'a Lens wallet address is not an Open Media owner');
   const key = random(32);
   assert.equal(openValue(key, 'n', sealValue(key, 'n', 'v', random)), 'v');
+});
+
+test('a Lens connection (wallet address as owner) moves into the vault instead of being dropped', async () => {
+  const phone = device();
+  const lens = JSON.stringify({ owner: '0x52908400098527886E0F7030069857D2E4169EE7', refreshToken: 'lens-refresh' });
+  phone.legacy.data.set('open-media.network.lens', lens);
+  phone.signIn(alice);
+  assert.equal(await phone.vault.adoptLegacy(['open-media.network.lens']), 1);
+  assert.equal(await phone.vault.getItem('open-media.network.lens'), lens);
+});
+
+test('a failed write during migration keeps the old copy', async () => {
+  const phone = device();
+  phone.legacy.data.set('open-media.network.bluesky', 'old');
+  phone.signIn(alice);
+  const write = phone.storage.setItem;
+  phone.storage.setItem = async () => { throw new Error('QuotaExceededError'); };
+  await assert.rejects(phone.vault.getItem('open-media.network.bluesky'));
+  assert.equal(phone.legacy.data.get('open-media.network.bluesky'), 'old', 'nothing is lost');
+  phone.storage.setItem = write;
+  assert.equal(await phone.vault.getItem('open-media.network.bluesky'), 'old');
+  assert.equal(phone.legacy.data.size, 0);
 });
