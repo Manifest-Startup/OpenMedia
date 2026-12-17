@@ -111,6 +111,8 @@ One skill can use a service other than Open Media, and only when you ask for it:
 
 - **Reactive Resume** (`rxresu.me`, or your own copy): to make a designed PDF of your resume, the `open-media-work` skill can send your public resume (JSON Resume format) to Reactive Resume through your own Reactive Resume connection. Open Media never stores your Reactive Resume key.
 
+**Other AI models.** Some tools return text another AI model wrote, not Claude: Open Media's AI chat, search summaries and translations. By default that model is Meta's Llama 3.3 70B, run by Cloudflare (Workers AI); translations can also use Meta's M2M-100, run by Cloudflare. If you add your own key in Settings → Open Media AI, your chosen provider (OpenAI, Anthropic, Google, OpenRouter, Groq, Mistral, DeepSeek or xAI) writes the chat and summaries instead.
+
 Weather alert feeds (National Weather Service, Met Office) are web feed addresses that Open Media follows for you; nothing about you is sent to them.
 
 ## Assets
