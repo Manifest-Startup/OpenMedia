@@ -1,5 +1,3 @@
-<p align="center"><img src="assets/icon.png" width="96" height="96" alt="Open Media"></p>
-
 <h1 align="center">Open Media for AI agents</h1>
 
 <p align="center">Your open social world, in Claude, ChatGPT, Codex, VS Code, Cursor and Gemini.<br>One feed across Open Media, Farcaster, Lens, Hive and DeSo · one inbox for messages, email and chats · a feed algorithm you write yourself.</p>
@@ -107,10 +105,7 @@ Name, version and servers are kept equal across all of them by a test, and no fi
 
 ## Assets
 
-`assets/` holds the plugin's square icons. It has no README of its own because the Claude directory refuses non-image files there.
-
-- `icon.png` (512 px) and `logo.png` (256 px): icons for Claude, Codex, Cursor and Antigravity. `logo.png` is a copy of `assets/brand/logo-light.png`. `.claude-plugin/icon.png` is a copy of `icon.png`, where the Claude directory looks for it.
-- `cline-400.png`: the 400 × 400 PNG the Cline MCP Marketplace asks for, resized from `icon.png`.
+The icons in `assets/` and `.claude-plugin/` are described in [docs/AGENT_PLUGIN_ASSETS.md](https://github.com/Manifest-Startup/open-media/blob/main/docs/AGENT_PLUGIN_ASSETS.md). The Claude directory refuses plugin text files that name image files, so the notes live outside this folder.
 
 - **Source:** [github.com/Manifest-Startup/open-media](https://github.com/Manifest-Startup/open-media)
 - **Links:** [Privacy](https://api.openmedia.site/privacy) · [Terms](https://api.openmedia.site/terms) · [Support](https://api.openmedia.site/contact)
