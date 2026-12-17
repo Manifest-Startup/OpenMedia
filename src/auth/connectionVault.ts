@@ -78,6 +78,19 @@ export function connectionRecords(): ConnectionVault {
 }
 
 /**
+ * Opens the signed-in person's connections on this device, or throws `ConnectionsLocked` (signed
+ * out, session not restored yet, or Open Media unreachable before the key was cached). Callers
+ * check this first so a locked vault is never mistaken for "not connected".
+ */
+export async function openConnections(): Promise<void> {
+  const signedIn = await owner();
+  if (!signedIn) throw new ConnectionsLocked();
+  try { await accountKey(signedIn); } catch (error) {
+    throw error instanceof ConnectionsLocked ? error : new ConnectionsLocked('Couldn’t reach Open Media to open your connections. Check your connection and try again.');
+  }
+}
+
+/**
  * Moves what an older version left unsealed into the signed-in person's vault. Runs after sign-in
  * and before sign-out, so nothing unsealed is ever left for the next person to find.
  */

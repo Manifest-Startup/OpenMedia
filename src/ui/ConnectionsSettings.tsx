@@ -38,7 +38,7 @@ export function ConnectionsSettings({ onOpenEmail }: { onOpenEmail: () => void }
     return () => { active = false; };
   }, []);
   // Connect buttons are on screen: load what they need now, so a tap opens the network right away.
-  const unconnected = crossPosting.loaded ? crossPosting.networks.filter((item) => !item.account && item.availability.available).map((item) => item.network).join(',') : '';
+  const unconnected = crossPosting.loaded && !crossPosting.locked ? crossPosting.networks.filter((item) => !item.account && item.availability.available).map((item) => item.network).join(',') : '';
   useEffect(() => { for (const network of unconnected.split(',').filter(Boolean)) prepareConnect(network as DestinationId); }, [unconnected, prepareConnect]);
 
   const posting = new Map<string, CrossPostNetworkState>(crossPosting.networks.map((item) => [item.network, item]));
@@ -63,6 +63,7 @@ export function ConnectionsSettings({ onOpenEmail }: { onOpenEmail: () => void }
 
   return <View>
     <Text style={styles.intro}>Connect once. Your posts go to every network you turn on, and chats and email arrive in Messages. Open Media never asks for your main password, seed phrase or secret key.</Text>
+    {crossPosting.locked ? <Line error text={`Couldn’t open your network connections on this device: ${crossPosting.locked} They’re still connected; nothing was removed.`} link="Try again" label="Open network connections again" onPress={() => { void crossPosting.retry(); }} /> : null}
     {connected.length || mailboxes ? <><Text style={styles.group}>Connected</Text>{mailboxes ? email : null}{connected.map(row)}</> : null}
     <Text style={styles.group}>Ready to connect</Text>
     {mailboxes ? null : email}
@@ -97,12 +98,14 @@ function ProductRow({ product, post, crossPosting, bridges }: { product: Connect
   const chatConnected = Boolean(chat?.logins.length);
   const name = product.name;
   const included = post ? !crossPosting.preferences.excludedByDefault.includes(post.network) : false;
-  const canPost = Boolean(post && !post.account && post.availability.available);
+  // While connections are locked nothing is known, so never offer to connect a network a second time.
+  const canPost = Boolean(post && !post.account && post.availability.available && !crossPosting.locked);
   const flowHere = bridges.flow?.network === product.chat;
   const startChats = () => product.chat && bridges.consent(product.chat, name);
   const detail = post?.account
     ? `Posting as ${post.account.handle}`
-    : post?.elsewhere && canPost ? `Connected as ${post.elsewhere.handle} on another device. Connect here to post from this one too.`
+    : post && crossPosting.locked ? 'Checking your connection…'
+    : post?.elsewhere && canPost ? `Connected as ${post.elsewhere.handle}, but this device doesn’t have its key yet (keys never leave the device that made them). Connect once here and it stays connected.`
     : chatConnected ? bridgeLoginSummary(chat!)
       : post && !post.availability.available && post.availability.setup === 'device' && !chat ? post.availability.reason
         : [chat || !product.post ? connectionAbilities(product) : 'Posts', about[product.post ?? '']].filter(Boolean).join(' · ');

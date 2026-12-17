@@ -127,7 +127,9 @@ export function OpenMediaEntry() {
     }).catch((reason) => { if (active) { setError(messageFor(reason)); setLoadFailed(true); setLoading(false); } });
     const authSubscription = client.auth.onAuthStateChange((event, nextSession) => {
       // A session that ended by itself (expired or revoked elsewhere) locks connections too (ADR 0049).
-      if (event === 'SIGNED_OUT') import('../auth/connectionVault').then((vault) => vault.lockConnections()).catch(() => undefined);
+      const locked = event === 'SIGNED_OUT' ? import('../auth/connectionVault').then((vault) => vault.lockConnections()) : Promise.resolve();
+      // Connections checked before the session was ready (or as someone else) are checked again.
+      if (event !== 'TOKEN_REFRESHED') locked.then(() => import('./useCrossPosting')).then((crossPosting) => crossPosting.crossPostingSessionChanged(nextSession?.user.id)).catch(() => undefined);
       acceptSession(nextSession).catch((reason) => setError(messageFor(reason)));
     }).data.subscription;
     return () => { active = false; linkSubscription.remove(); authSubscription.unsubscribe(); };

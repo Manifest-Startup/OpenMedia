@@ -29,6 +29,7 @@ What serious multi-account apps do: tokens belong to the *account*, not to the d
 - **Old data moves in.** Values an older version left unsealed are moved into the signed-in person's vault on load and before sign-out; a record naming another owner is dropped. If Open Media can't be reached at sign-out, the unsealed copies are erased, as before, so nothing unsealed is ever left for the next person.
 - **Honest across devices.** Keys never leave the device that made them, so a phone and a browser each connect once. Settings → Connections now shows "Connected as … on another device. Connect here to post from this one too." from `network_connections`.
 - The web key is created check-and-set in one IndexedDB transaction, so tabs agree on it.
+- **Locked is never shown as disconnected.** Every connector reads a locked vault as "nothing here", so the app opens the vault before checking any network (`openConnections`). If it can't, Settings says so with Try again and offers no Connect button, and the check runs again when the session is restored, the person signs in, or someone else signs in. Before this, a check that ran while the session was still restoring showed every network as not connected for the rest of the visit, and the account's record turned that into "Connected as … on another device", asking the person to connect a network this device already had.
 
 ## Consequences
 
