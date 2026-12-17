@@ -29,6 +29,9 @@ import { meetsPasskeyStep } from './session.js';
 
 export const ACCOUNT_SCOPE = 'account';
 export const accountMcpPath = '/account/mcp';
+/** The directory edition of the same server (src/domain/agentEditions.ts), for the Claude directory's plugin. */
+export const directoryMcpPath = '/account/directory/mcp';
+const accountMcpPaths = [accountMcpPath, directoryMcpPath];
 
 export interface AccountOAuthEnv extends SignInEnv {
   OAUTH_PROVIDER: OAuthHelpers;
@@ -48,7 +51,7 @@ export function isAccountGrant(props: unknown): props is AccountGrantProps {
 /** An authorization request for the person's account, rather than the Events owner's planner. */
 export function wantsAccount(request: Pick<AuthRequest, 'scope' | 'resource'>): boolean {
   const resources = Array.isArray(request.resource) ? request.resource : request.resource ? [request.resource] : [];
-  return request.scope.includes(ACCOUNT_SCOPE) || resources.some((resource) => { try { return new URL(resource).pathname.replace(/\/+$/, '') === accountMcpPath; } catch { return false; } });
+  return request.scope.includes(ACCOUNT_SCOPE) || resources.some((resource) => { try { return accountMcpPaths.includes(new URL(resource).pathname.replace(/\/+$/, '')); } catch { return false; } });
 }
 
 const challengeTtl = 900;
@@ -257,7 +260,7 @@ export async function accountTokenExchange(options: TokenExchangeCallbackOptions
 /** /account/mcp, once OAuth has checked the host's token: the account server, as the person. */
 export function accountMcpRequest(request: Request, props: AccountGrantProps): Request {
   const url = new URL(request.url);
-  url.pathname = '/me/mcp';
+  url.pathname = url.pathname.replace(/\/+$/, '') === directoryMcpPath ? '/me/directory/mcp' : '/me/mcp';
   const forwarded = new Request(url, request);
   forwarded.headers.set('authorization', `Bearer ${props.accessToken}`);
   return forwarded;

@@ -102,3 +102,11 @@ Every manifest, registry entry, package and link now names `Manifest-Startup/ope
   - open the Cline issue with `agent-plugin/assets/cline-400.png` (400×400);
   - re-submit the ChatGPT plugin ZIP and the Claude connector;
   - review `/terms`, as ADR 0027 asks.
+
+## Addendum (2026-12-16): the Claude directory edition
+
+The Claude directory's policy check refused the plugin for four kinds of tool: one that takes a third-party mailbox or chat-app password or code (`connect_mailbox`, chat-network sign-in), one that sends through a personal chat-app session (`send_bridged_message`), one that reports a crypto transfer the person signs (`submit_payment_transaction`, USDC in `start_payment`), and the email-code sign-in that hands a token to the agent.
+
+- **Decision:** the account server has two editions, one rule in `src/domain/agentEditions.ts`. `full` (`/account/mcp`) is unchanged. `directory` (`/account/directory/mcp`, same OAuth grant) registers every tool except those, and `start_payment` offers card only. Each left-out step is handed to the person with `open_in_app` (`email`, `chat-networks`, `payments`), as ADR 0048 asks for steps only their hand can finish.
+- **Plugin copy:** `claude-directory/` is generated from `agent-plugin/` by `npm run claude-directory:build` (also run by `agent-plugin:sync`). It connects `open-media-account` (directory edition) and `open-media-docs`, and rewrites the skill lines that taught the left-out tools. `services/mail-sync/src/agentEditions.test.ts` fails if it drifts or mentions them. The Claude directory listing points at `claude-directory/`; every other marketplace keeps `agent-plugin/`.
+- **Owner step:** the directory edition needs the Worker deployed before the listing works.

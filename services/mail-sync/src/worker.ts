@@ -1,7 +1,7 @@
 import { OAuthError, OAuthProvider } from '@cloudflare/workers-oauth-provider';
 
 import { handleAuthorization } from './events/auth.js';
-import { ACCOUNT_SCOPE, AccountRefreshError, accountMcpPath, accountMcpRequest, accountTokenExchange, handleAccountAuthorization, isAccountGrant } from './accountOAuth.js';
+import { ACCOUNT_SCOPE, AccountRefreshError, accountMcpPath, accountMcpRequest, directoryMcpPath, accountTokenExchange, handleAccountAuthorization, isAccountGrant } from './accountOAuth.js';
 import { handleProtectedEventsRequest, handlePublicEventsRequest, runScheduledRefresh, type EventsEnv } from './events/http.js';
 import { SUPPORTED_SCOPES } from './events/tools.js';
 import { AgentAuthError, agentAuthMetadata, exchangeAssertion, jwtBearerGrant } from './agentAuth.js';
@@ -45,7 +45,7 @@ const eventsApiHandler = {
       return forwarded ? connectedResponse(await handleMailRequest(forwarded, env)) : connectedNotFound();
     }
     // The person's account over OAuth: the same account server as /me/mcp, as them.
-    if (pathname.replace(/\/+$/, '') === accountMcpPath) {
+    if ([accountMcpPath, directoryMcpPath].includes(pathname.replace(/\/+$/, ''))) {
       if (!isAccountGrant(props)) return Response.json({ error: 'insufficient_scope', error_description: 'This connection is for Open Media Events. Connect your Open Media account to use it here.' }, { status: 403 });
       return handleMailRequest(accountMcpRequest(request, props), env);
     }
@@ -59,7 +59,7 @@ const eventsApiHandler = {
 let signInEnv: WorkerEnv | undefined;
 
 const oauth = new OAuthProvider<WorkerEnv>({
-  apiRoute: ['/mcp', '/v1/events/tools/', accountMcpPath, `${connectedPrefix}/`],
+  apiRoute: ['/mcp', '/v1/events/tools/', accountMcpPath, directoryMcpPath, `${connectedPrefix}/`],
   apiHandler: eventsApiHandler as never,
   defaultHandler: defaultHandler as never,
   authorizeEndpoint: '/authorize',
