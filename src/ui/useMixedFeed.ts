@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import { FeedKind, networkConnectors } from '../connectors/networkFeeds';
+import { farcasterAccountFidKey, FeedKind, networkConnectors, readFarcasterAccountFidWith } from '../connectors/networkFeeds';
 import { NetworkId } from '../domain/networkPosts';
 import { SocialPost } from '../domain/posts';
 import { peekLaunchCache, writeLaunchCache } from '../data/launchCache';
 import { loadWebFeedItems, onWebFeedsChanged } from '../data/webFeedService';
 import { usePublicFeed } from './usePublicFeed';
+
+// The Farcaster feed follows the signed-in person's channels, read from their account vault (ADR 0049).
+// Loaded on first use; signed out, the vault is locked and the feed uses the default channels.
+readFarcasterAccountFidWith(() => import('../auth/connectionVault').then((vault) => vault.connectionRecords().getItem(farcasterAccountFidKey)));
 
 export type FeedSourceId = 'open-media' | NetworkId | 'rss';
 
