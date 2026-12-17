@@ -3,7 +3,6 @@ import {
   LensPostRecord, minimumLensAccountScore, NetworkId, networks, socialPostFromDeso, socialPostFromFarcaster, socialPostFromHive,
   socialPostFromLens, quotedPostFromFarcaster,
 } from '../domain/networkPosts';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { mentionedFids, quotedCast } from '../domain/farcasterCasts';
 import { clipPosts, QuotedPost, SocialPost } from '../domain/posts';
@@ -102,12 +101,19 @@ export const farcasterAccountFidKey = 'open-media.network.farcaster.fid';
 let followedChannels: { fid: number; at: number; channels: Promise<FarcasterChannel[]> } | undefined;
 
 /**
+ * How to read the signed-in person's Farcaster FID. This module is shared with the Worker, which has
+ * no person's device, so it reads nothing by default; the app plugs in its account vault (ADR 0049).
+ */
+let readAccountFid: () => Promise<string | null> = async () => null;
+export function readFarcasterAccountFidWith(reader: () => Promise<string | null>): void { readAccountFid = reader; }
+
+/**
  * The channels the Farcaster feed reads (ADR 0039): with a connected account, up to eight channels
  * that account follows, from Farcaster's public channel API; otherwise the four default channels.
  * The list is kept for 30 minutes.
  */
 export async function farcasterFeedChannels(): Promise<FarcasterChannel[]> {
-  const fid = Number(await AsyncStorage.getItem(farcasterAccountFidKey).catch(() => null));
+  const fid = Number(await readAccountFid().catch(() => null));
   if (!Number.isSafeInteger(fid) || fid <= 0) return farcasterChannels;
   if (!followedChannels || followedChannels.fid !== fid || Date.now() - followedChannels.at > 30 * 60_000) {
     const channels = requestJSON<{ result?: { channels?: { id?: string; url?: string }[] } }>(`https://api.farcaster.xyz/v1/user-following-channels?fid=${fid}&limit=8`)

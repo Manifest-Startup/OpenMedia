@@ -43,13 +43,23 @@ export async function reportPostsByDefault(network: DestinationId, postsByDefaul
   await client().from('network_connections').update({ posts_by_default: postsByDefault, updated_at: new Date().toISOString() }).eq('owner_id', owner).eq('network', network);
 }
 
+/** A network the account says is connected (on this device or another), as the app last reported it. */
+export interface ReportedConnection { network: DestinationId; handle: string; postsByDefault: boolean }
+
+/** Every network the account records as connected, from any of the person's devices. */
+export async function loadReportedConnections(): Promise<ReportedConnection[]> {
+  const owner = await currentUserId();
+  if (!owner) return [];
+  const { data, error } = await client().from('network_connections').select('network, handle, posts_by_default').eq('owner_id', owner);
+  if (error || !data) return [];
+  return (data as { network: DestinationId; handle: string; posts_by_default: boolean }[])
+    .filter((row) => (crossPostNetworks as readonly string[]).includes(row.network))
+    .map((row) => ({ network: row.network, handle: row.handle, postsByDefault: row.posts_by_default }));
+}
+
 /** The posting defaults saved with the account (an agent may have changed them). */
 export async function loadPostingDefaults(): Promise<Partial<Record<DestinationId, boolean>>> {
-  const owner = await currentUserId();
-  if (!owner) return {};
-  const { data, error } = await client().from('network_connections').select('network, posts_by_default').eq('owner_id', owner);
-  if (error || !data) return {};
-  return Object.fromEntries((data as { network: DestinationId; posts_by_default: boolean }[]).map((row) => [row.network, row.posts_by_default]));
+  return Object.fromEntries((await loadReportedConnections()).map((row) => [row.network, row.postsByDefault]));
 }
 
 let running: Promise<DestinationId[]> | undefined;

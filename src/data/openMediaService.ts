@@ -187,7 +187,8 @@ export async function deleteCurrentAccount(): Promise<void> {
   const { error } = await client.rpc("open_media_delete_account");
   if (error) throw error;
   await client.auth.signOut({ scope: "local" });
-  await clearNetworkSessions();
+  // The session is gone now, so name whose connections to erase (ADR 0049).
+  await clearNetworkSessions(auth.user?.id);
 }
 
 export async function exportCurrentAccountData(): Promise<

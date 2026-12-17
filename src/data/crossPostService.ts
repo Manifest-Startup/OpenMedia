@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { connectionRecords } from '../auth/connectionVault';
 import { PublishedCopy, PublishingConnector, PublishingError } from '../connectors/publishing/types';
 import { CrossPostOutcome, CrossPostPreferences, crossPostNetworks, CrossPostVideo, defaultCrossPostPreferences, DestinationId, destinationNames, prepareCrossPost } from '../domain/crossPosting';
 
@@ -34,14 +35,14 @@ export async function saveCrossPostPreferences(preferences: CrossPostPreferences
 type Ledger = Record<string, PublishedCopy & { at: number }>;
 
 async function readLedger(): Promise<Ledger> {
-  try { return JSON.parse((await AsyncStorage.getItem(ledgerKey)) ?? '{}') as Ledger; } catch { return {}; }
+  try { return JSON.parse((await connectionRecords().getItem(ledgerKey)) ?? '{}') as Ledger; } catch { return {}; }
 }
 
 async function remember(key: string, copy: PublishedCopy) {
   const ledger = await readLedger();
   ledger[key] = { ...copy, at: Date.now() };
   const kept = Object.entries(ledger).sort(([, a], [, b]) => b.at - a.at).slice(0, ledgerLimit);
-  await AsyncStorage.setItem(ledgerKey, JSON.stringify(Object.fromEntries(kept)));
+  await connectionRecords().setItem(ledgerKey, JSON.stringify(Object.fromEntries(kept)));
 }
 
 /**
@@ -77,10 +78,10 @@ const postsKey = 'open-media.cross-posting.posts';
 /** Remembers that the Open Media post `postId` was published from the draft `clientId`. */
 export async function rememberPublishedPost(postId: string, clientId: string): Promise<void> {
   try {
-    const posts = JSON.parse((await AsyncStorage.getItem(postsKey)) ?? '{}') as Record<string, string>;
+    const posts = JSON.parse((await connectionRecords().getItem(postsKey)) ?? '{}') as Record<string, string>;
     posts[postId] = clientId;
     const kept = Object.entries(posts).slice(-ledgerLimit);
-    await AsyncStorage.setItem(postsKey, JSON.stringify(Object.fromEntries(kept)));
+    await connectionRecords().setItem(postsKey, JSON.stringify(Object.fromEntries(kept)));
   } catch { /* Copies just won't be deleted with the post. */ }
 }
 
@@ -91,7 +92,7 @@ export async function rememberPublishedPost(postId: string, clientId: string): P
  */
 export async function removeCrossPostCopies(postId: string): Promise<DestinationId[]> {
   let clientId: string | undefined;
-  try { clientId = (JSON.parse((await AsyncStorage.getItem(postsKey)) ?? '{}') as Record<string, string>)[postId]; } catch { clientId = undefined; }
+  try { clientId = (JSON.parse((await connectionRecords().getItem(postsKey)) ?? '{}') as Record<string, string>)[postId]; } catch { clientId = undefined; }
   if (!clientId) return [];
   const ledger = await readLedger();
   const copies = Object.entries(ledger).filter(([key]) => key.startsWith(`${clientId}:`));
@@ -107,6 +108,6 @@ export async function removeCrossPostCopies(postId: string): Promise<Destination
       failed.push(network);
     }
   }));
-  await AsyncStorage.setItem(ledgerKey, JSON.stringify(ledger));
+  await connectionRecords().setItem(ledgerKey, JSON.stringify(ledger));
   return failed;
 }

@@ -17,9 +17,24 @@ export interface CrossPostNetworkState {
   textRequest?: TextRequest;
   /** How to revoke Open Media's access on the network itself. */
   revokeHint?: string;
+  /**
+   * Connected on another of the person's devices (the account records it) but not on this one.
+   * Keys never leave the device that made them, so this device connects on its own (ADR 0049).
+   */
+  elsewhere?: { handle: string };
 }
 
-interface Snapshot { loaded: boolean; preferences: CrossPostPreferences; networks: CrossPostNetworkState[] }
+interface Snapshot {
+  loaded: boolean;
+  preferences: CrossPostPreferences;
+  networks: CrossPostNetworkState[];
+  /**
+   * This device's connections couldn't be opened (signed out, session still restoring, or offline
+   * before the key was cached). Nothing is known about them, so nothing may be shown as disconnected
+   * or offered to connect again (ADR 0049).
+   */
+  locked?: string;
+}
 
 // One shared store, so the composer and Settings always agree on what is connected.
 let snapshot: Snapshot = {
@@ -29,6 +44,8 @@ let snapshot: Snapshot = {
 };
 const listeners = new Set<() => void>();
 let loading: Promise<void> | undefined;
+// Whose connections the snapshot shows, so a sign-in as someone else (or after a locked start) checks again.
+let loadedFor: string | undefined;
 const pendingConnections = new Map<DestinationId, AbortController>();
 const pendingText = new Map<DestinationId, { resolve: (value: string) => void; reject: (reason: Error) => void }>();
 
@@ -47,6 +64,20 @@ function updateNetwork(network: DestinationId, change: Partial<CrossPostNetworkS
 
 function load() {
   loading ??= (async () => {
+    const vault = await import('../auth/connectionVault');
+    // A locked vault reads as empty to every connector, which would show each network as
+    // disconnected and offer to connect it again. Check it first and say so instead.
+    try {
+      await vault.openConnections();
+    } catch (error) {
+      loading = undefined; // Not remembered: the next look (or a sign-in) tries again.
+      loadedFor = undefined;
+      update((current) => ({ ...current, loaded: true, locked: error instanceof Error ? error.message : 'Couldn’t open your connections on this device.', networks: current.networks.map((item) => ({ ...item, account: undefined, elsewhere: undefined })) }));
+      return;
+    }
+    loadedFor = await import('../auth/supabase').then((auth) => auth.currentUserId()).catch(() => undefined);
+    // Move anything an older version left unsealed into this account's vault (ADR 0049).
+    await vault.adoptLegacyConnections().catch(() => undefined);
     const preferences = await loadCrossPostPreferences();
     const networks = await Promise.all(crossPostNetworks.map(async (network): Promise<CrossPostNetworkState> => {
       const connector = await publishingConnector(network);
@@ -54,7 +85,7 @@ function load() {
       const account = availability.available ? await connector.account().catch(() => undefined) : undefined;
       return { network, availability, account, busy: false, error: '', revokeHint: connector.revokeHint };
     }));
-    update(() => ({ loaded: true, preferences, networks }));
+    update(() => ({ loaded: true, locked: undefined, preferences, networks }));
     quietly(syncWithAccount(networks));
   })();
   return loading;
@@ -65,9 +96,15 @@ function load() {
  * defaults saved with the account, which an agent may have changed (ADR 0048).
  */
 async function syncWithAccount(networks: CrossPostNetworkState[]) {
-  const { reportNetworkConnection, loadPostingDefaults } = await relay();
+  const { reportNetworkConnection, loadReportedConnections } = await relay();
   await Promise.all(networks.filter((item) => item.account).map((item) => reportNetworkConnection(item.network, item.account!, !snapshot.preferences.excludedByDefault.includes(item.network))));
-  const saved = await loadPostingDefaults();
+  const reported = await loadReportedConnections();
+  const saved: Partial<Record<DestinationId, boolean>> = Object.fromEntries(reported.map((row) => [row.network, row.postsByDefault]));
+  const elsewhere = new Map(reported.map((row) => [row.network, row.handle]));
+  update((current) => ({ ...current, networks: current.networks.map((item) => {
+    const handle = item.account ? undefined : elsewhere.get(item.network);
+    return handle === item.elsewhere?.handle ? item : { ...item, elsewhere: handle ? { handle } : undefined };
+  }) }));
   const excluded = new Set(snapshot.preferences.excludedByDefault);
   for (const item of networks) {
     const included = item.account ? saved[item.network] : undefined;
@@ -83,6 +120,16 @@ async function syncWithAccount(networks: CrossPostNetworkState[]) {
 export function refreshCrossPosting(): Promise<void> {
   loading = undefined;
   return load();
+}
+
+/**
+ * The session changed (signed in, restored, or ended). Checks again only when it matters: the
+ * connections were locked, or they belong to someone else now. Cheap when nothing changed.
+ */
+export async function crossPostingSessionChanged(userId: string | undefined): Promise<void> {
+  if (!snapshot.loaded && !loading) return; // Nothing shown yet: the first look will check.
+  if (userId && userId === loadedFor && !snapshot.locked) return;
+  await refreshCrossPosting();
 }
 
 /**
@@ -102,7 +149,7 @@ export async function connectNetwork(network: DestinationId): Promise<void> {
       controller.signal.addEventListener('abort', () => reject(new PublishingError('Connecting was cancelled.')), { once: true });
     }).finally(() => { pendingText.delete(network); updateNetwork(network, { textRequest: undefined }); });
     const account = await (await publishingConnector(network)).connect({ signal: controller.signal, showApproval: (approval) => updateNetwork(network, { approval }), requestText });
-    updateNetwork(network, { account, busy: false, approval: undefined });
+    updateNetwork(network, { account, busy: false, approval: undefined, elsewhere: undefined });
     quietly(relay().then(({ reportNetworkConnection }) => reportNetworkConnection(network, account, !snapshot.preferences.excludedByDefault.includes(network))));
   } catch (error) {
     updateNetwork(network, { busy: false, approval: undefined, error: controller.signal.aborted ? '' : error instanceof Error ? error.message : 'Connecting didn’t finish. Try again.' });
@@ -177,6 +224,8 @@ export function useCrossPosting(eager = true) {
   const connected = state.networks.filter((item) => item.account).map((item) => item.network);
   return {
     loaded: state.loaded,
+    locked: state.locked,
+    retry: refreshCrossPosting,
     networks: state.networks,
     preferences: state.preferences,
     connected,
