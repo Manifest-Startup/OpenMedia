@@ -103,6 +103,16 @@ Smithery, the Cline MCP Marketplace, the Claude connectors directory and ChatGPT
 
 Name, version and servers are kept equal across all of them by a test, and no file holds a token. Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `npm run agent-plugin:bump -- X.Y.Z` sets it everywhere and records it with a hash of the files in `release.json`, and the test fails until you do.
 
+## Data and other services
+
+The plugin reads and changes your Open Media account (profile, feed, inbox, email, posts and settings) through the three Open Media MCP servers, only after you sign in, and asks before any change others can see. Your content is kept in your Open Media account until you delete it.
+
+One skill can use a service other than Open Media, and only when you ask for it:
+
+- **Reactive Resume** (`rxresu.me`, or your own copy): to make a designed PDF of your resume, the `open-media-work` skill can send your public resume (JSON Resume format) to Reactive Resume through your own Reactive Resume connection. Open Media never stores your Reactive Resume key.
+
+Weather alert feeds (National Weather Service, Met Office) are web feed addresses that Open Media follows for you; nothing about you is sent to them.
+
 ## Assets
 
 The icons in `assets/` and `.claude-plugin/` are described in [docs/AGENT_PLUGIN_ASSETS.md](https://github.com/Manifest-Startup/open-media/blob/main/docs/AGENT_PLUGIN_ASSETS.md). The Claude directory refuses plugin text files that name image files, so the notes live outside this folder.
