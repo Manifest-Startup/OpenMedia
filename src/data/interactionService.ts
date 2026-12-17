@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { connectionRecords } from '../auth/connectionVault';
 
 import { getSupabaseClient } from '../auth/supabase';
 import { PublishedCopy, PublishingError } from '../connectors/publishing/types';
@@ -215,7 +215,7 @@ const ledgerLimit = 500;
 type Ledger = Record<string, number>;
 
 async function readLedger(): Promise<Ledger> {
-  try { return JSON.parse((await AsyncStorage.getItem(ledgerKey)) ?? '{}') as Ledger; } catch { return {}; }
+  try { return JSON.parse((await connectionRecords().getItem(ledgerKey)) ?? '{}') as Ledger; } catch { return {}; }
 }
 
 /** Which of `like` and `reshare` this device already sent for an external post. */
@@ -249,7 +249,7 @@ export async function interactOnNetwork(postId: string, target: InteractionTarge
   }
   ledger[key] = Date.now();
   const kept = Object.entries(ledger).sort(([, a], [, b]) => b - a).slice(0, ledgerLimit);
-  await AsyncStorage.setItem(ledgerKey, JSON.stringify(Object.fromEntries(kept)));
+  await connectionRecords().setItem(ledgerKey, JSON.stringify(Object.fromEntries(kept)));
   return undefined;
 }
 
@@ -271,7 +271,7 @@ export async function undoOnNetwork(postId: string, target: InteractionTarget, k
   }
   const ledger = await readLedger();
   delete ledger[`${postId}:${kind}`];
-  await AsyncStorage.setItem(ledgerKey, JSON.stringify(ledger));
+  await connectionRecords().setItem(ledgerKey, JSON.stringify(ledger));
 }
 
 /**

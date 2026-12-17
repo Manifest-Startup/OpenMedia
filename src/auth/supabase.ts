@@ -5,7 +5,6 @@ import { AppState, Platform } from 'react-native';
 import { createClient, processLock, SupabaseClient, SupportedStorage } from '@supabase/supabase-js';
 
 import { createAuthRedirectURL, parseAuthCallbackURL, signInEmailsIncludeCode } from '../domain/authCallback';
-import { isNetworkSessionKey, networkSessionKeys } from '../domain/networkSessionKeys';
 import { signInEmailError } from '../domain/signInErrors';
 import { termsAcceptance } from '../domain/terms';
 
@@ -86,25 +85,31 @@ export async function currentUserId(): Promise<string | undefined> {
 }
 
 /**
- * Removes every network connection and cross-post record kept on this device, so the next person
- * who signs in here can't post as the last one. Runs on sign-out and on account deletion.
+ * Account deletion: erases every network connection and cross-post record this device keeps for
+ * `owner` (default: the signed-in person; pass it when the session is already gone) (ADR 0049).
+ * Sign-out doesn't call this: it locks them (see signOut).
  */
-export async function clearNetworkSessions(): Promise<void> {
-  const secure = deviceSecretStorage();
-  const plainKeys = (await AsyncStorage.getAllKeys().catch(() => [] as readonly string[])).filter(isNetworkSessionKey);
-  const keys = [...new Set([...networkSessionKeys, ...plainKeys])];
-  await Promise.all([
-    AsyncStorage.multiRemove(keys).catch(() => undefined),
-    ...(secure === AsyncStorage ? [] : keys.map((key) => Promise.resolve(secure.removeItem(key)).catch(() => undefined))),
-  ]);
+export async function clearNetworkSessions(owner?: string): Promise<void> {
+  owner ??= await currentUserId().catch(() => undefined);
+  const { eraseConnections } = await import('./connectionVault');
+  await eraseConnections(owner);
 }
 
+/**
+ * Signs out. Network connections are locked, not erased (ADR 0049): the device forgets this
+ * account's connection key, so nobody else here can use them, and they open again when the same
+ * person signs back in. Anything an older version left unsealed is moved into the vault first, or,
+ * if Open Media can't be reached, erased, so it is never left for the next person.
+ */
 export async function signOut(): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) return;
+  const owner = await currentUserId().catch(() => undefined);
+  const vault = await import('./connectionVault');
+  await vault.adoptLegacyConnections().catch(() => vault.eraseLegacyConnections());
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
-  await clearNetworkSessions();
+  await vault.lockConnections(owner);
 }
 
 /**

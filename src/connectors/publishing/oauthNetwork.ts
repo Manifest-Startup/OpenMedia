@@ -2,7 +2,7 @@ import { sha256 } from '@noble/hashes/sha256';
 import { getRandomValues } from 'expo-crypto';
 import { Platform } from 'react-native';
 
-import { networkSecretStorage } from '../../auth/networkSecretStorage';
+import { connectionSecrets as networkSecretStorage } from '../../auth/connectionVault';
 import { currentUserId, getAPIAccessToken } from '../../auth/supabase';
 import { destinationNames, OAuthNetworkId } from '../../domain/crossPosting';
 import { runOAuthWindow } from './oauthWindow';
@@ -67,9 +67,10 @@ export function oauthPublisher(id: OAuthNetworkId): PublishingConnector {
     try {
       const stored = JSON.parse((await networkSecretStorage().getItem(storageKey)) ?? 'null') as StoredSession | null;
       if (!stored?.token || !stored.accountId) return undefined;
-      // A connection belongs to the Open Media account that made it, never to whoever uses this device next.
+      // A connection belongs to the Open Media account that made it (ADR 0049: each account has its
+      // own vault, so this only guards against a damaged record). Signed out: locked, never deleted.
       const owner = await currentUserId();
-      if (!owner || stored.owner !== owner) { await networkSecretStorage().removeItem(storageKey); return undefined; }
+      if (!owner || stored.owner !== owner) return undefined;
       return stored;
     } catch { return undefined; }
   };

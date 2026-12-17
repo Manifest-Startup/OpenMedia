@@ -1,4 +1,4 @@
-import { networkSecretStorage as deviceSecretStorage } from '../../auth/networkSecretStorage';
+import { connectionSecrets as deviceSecretStorage } from '../../auth/connectionVault';
 import { blueskyFacets, parseBlueskyUri } from '../../domain/openNetworkPosts';
 import { NetworkAccount, PublishingConnector, PublishingError } from './types';
 
