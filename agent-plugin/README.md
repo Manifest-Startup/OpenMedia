@@ -105,6 +105,13 @@ Smithery, the Cline MCP Marketplace, the Claude connectors directory and ChatGPT
 
 Name, version and servers are kept equal across all of them by a test, and no file holds a token. Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `npm run agent-plugin:bump -- X.Y.Z` sets it everywhere and records it with a hash of the files in `release.json`, and the test fails until you do.
 
+## Assets
+
+`assets/` holds the plugin's square icons. It has no README of its own because the Claude directory refuses non-image files there.
+
+- `icon.png` (512 px) and `logo.png` (256 px): icons for Claude, Codex, Cursor and Antigravity. `logo.png` is a copy of `assets/brand/logo-light.png`. `.claude-plugin/icon.png` is a copy of `icon.png`, where the Claude directory looks for it.
+- `cline-400.png`: the 400 × 400 PNG the Cline MCP Marketplace asks for, resized from `icon.png`.
+
 - **Source:** [github.com/Manifest-Startup/open-media](https://github.com/Manifest-Startup/open-media)
 - **Links:** [Privacy](https://api.openmedia.site/privacy) · [Terms](https://api.openmedia.site/terms) · [Support](https://api.openmedia.site/contact)
 - **License:** Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). The Open Media app and server it connects to are AGPL-3.0-only; using its MCP servers and API from this plugin is unaffected by that.
