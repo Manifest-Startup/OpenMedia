@@ -18,7 +18,7 @@ An audit on 2026-11-17 compared every screen action, data function and REST rout
 - refreshing payout status;
 - someone's public resume.
 
-The slash commands were six hand-written files. The README counts were stale (114 tools against 116). Every link still named `mihirkavi/open-media`, which GitHub only redirects to `Manifest-Startup/open-media`.
+The slash commands were six hand-written files. The README counts were stale (114 tools against 116). Every link still named `mihirkavi/open-media`, which GitHub only redirects to `Manifest-Startup/OpenMedia`.
 
 ## Decision
 
@@ -77,7 +77,7 @@ All formats were verified against official documentation on 2026-11-17. A file w
 
 ### 5. The repository's real name
 
-Every manifest, registry entry, package and link now names `Manifest-Startup/open-media`. On 2026-11-17, `gh api repos/mihirkavi/open-media` answered `Manifest-Startup/open-media` and `git ls-remote` on the old URL worked. Both work only through GitHub's redirect, which breaks if anyone creates a repository under the old name.
+Every manifest, registry entry, package and link now names `Manifest-Startup/OpenMedia`. On 2026-11-17, `gh api repos/mihirkavi/open-media` answered `Manifest-Startup/OpenMedia` and `git ls-remote` on the old URL worked. Both work only through GitHub's redirect, which breaks if anyone creates a repository under the old name.
 
 ## Consequences
 

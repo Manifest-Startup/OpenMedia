@@ -21,7 +21,7 @@
   <img alt="Platforms: iOS, Android, Web" src="https://img.shields.io/badge/platforms-iOS%20%C2%B7%20Android%20%C2%B7%20Web-111111?style=flat-square">
   <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-6b6b6b?style=flat-square">
   <a href="CONTRIBUTING.md"><img alt="Pull requests welcome" src="https://img.shields.io/badge/PRs-welcome-6b6b6b?style=flat-square"></a>
-  <a href="https://github.com/Manifest-Startup/open-media/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Manifest-Startup/open-media?style=flat-square&color=111111"></a>
+  <a href="https://github.com/Manifest-Startup/OpenMedia/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Manifest-Startup/OpenMedia?style=flat-square&color=111111"></a>
 </p>
 
 <p align="center">
@@ -231,11 +231,11 @@ The [agent-plugin](agent-plugin) folder is one plugin for Claude Code, Codex, VS
 <!-- /generated:plugin-summary -->
 
 ```bash
-claude plugin marketplace add Manifest-Startup/open-media && claude plugin install open-media@open-media
+claude plugin marketplace add Manifest-Startup/OpenMedia && claude plugin install open-media@open-media
 ```
 
 ```bash
-codex plugin marketplace add Manifest-Startup/open-media && codex plugin add open-media@open-media
+codex plugin marketplace add Manifest-Startup/OpenMedia && codex plugin add open-media@open-media
 ```
 
 Install links for VS Code and Cursor, and the steps for every other client, are in [agent-plugin/README.md](agent-plugin/README.md).
@@ -404,7 +404,7 @@ The protocol does not require any single business model. The Open Media app ship
 <details>
 <summary><strong>Can I use Open Media commercially?</strong></summary>
 <br>
-Yes. The AGPL allows commercial use, including running Open Media as a paid service. In return: share the source code of your version, including your changes, with everyone who uses it, also when you only host it on a server; keep the line "Based on Open Media (https://github.com/Manifest-Startup/open-media) by Mihir Kavishwar." in your About or credits screen and documentation; and use your own name and logo (see <a href="TRADEMARKS.md">TRADEMARKS.md</a>). Building on the public API, the MCP servers, WebMCP, the SDKs or the agent plugin does not put your own app under the AGPL.
+Yes. The AGPL allows commercial use, including running Open Media as a paid service. In return: share the source code of your version, including your changes, with everyone who uses it, also when you only host it on a server; keep the line "Based on Open Media (https://github.com/Manifest-Startup/OpenMedia) by Mihir Kavishwar." in your About or credits screen and documentation; and use your own name and logo (see <a href="TRADEMARKS.md">TRADEMARKS.md</a>). Building on the public API, the MCP servers, WebMCP, the SDKs or the agent plugin does not put your own app under the AGPL.
 </details>
 
 ## Honest status
@@ -466,7 +466,7 @@ npm run test:db
 Open Media is built in the open, and contributions of every size are welcome: bug reports, ideas, design feedback, documentation and code.
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up and learn how changes are reviewed.
-- Open an [issue](https://github.com/Manifest-Startup/open-media/issues) to report a bug or suggest an idea.
+- Open an [issue](https://github.com/Manifest-Startup/OpenMedia/issues) to report a bug or suggest an idea.
 - Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 The `main` branch is protected: every outside change goes through a pull request and is reviewed by the maintainer before it is merged.
@@ -475,14 +475,14 @@ The `main` branch is protected: every outside change goes through a pull request
 
 If you use Open Media in research or writing, please cite it. GitHub's "Cite this repository" button reads [CITATION.cff](CITATION.cff); in plain text:
 
-> Kavishwar, M. (2026). *Open Media* [Computer software]. https://github.com/Manifest-Startup/open-media
+> Kavishwar, M. (2026). *Open Media* [Computer software]. https://github.com/Manifest-Startup/OpenMedia
 
 ## License
 
 In plain words:
 
 - **The app and server** are free software under the [GNU Affero General Public License v3](LICENSE) (`AGPL-3.0-only`). You may use, change, sell and host them. If you give people your version, or let them use it over a network, you share its source code under the same licence.
-- **Attribution:** every copy, fork and hosted version keeps the line "Based on Open Media (https://github.com/Manifest-Startup/open-media) by Mihir Kavishwar." in its About or credits screen and its documentation (an additional term under AGPL section 7, in [NOTICE](NOTICE)).
+- **Attribution:** every copy, fork and hosted version keeps the line "Based on Open Media (https://github.com/Manifest-Startup/OpenMedia) by Mihir Kavishwar." in its About or credits screen and its documentation (an additional term under AGPL section 7, in [NOTICE](NOTICE)).
 - **Trademarks:** the Open Media name and logo are not licensed with the code. Forks and hosted versions use their own name and logo; "based on Open Media" and "compatible with Open Media" are fine. See [TRADEMARKS.md](TRADEMARKS.md).
 - **Agent and developer packages** (`agent-plugin/`, `skills/`, `packages/sdk`, `packages/cli`, `packages/python`, `gemini-extension.json`, `GEMINI.md`, `glama.json`) are under the [Apache License 2.0](agent-plugin/LICENSE), so you can embed them in any app, open or closed.
 - **Documentation** in `docs/` and the prose in this README are under [CC BY 4.0](docs/LICENSE.md). Code samples in the docs follow the licence of the code they show.

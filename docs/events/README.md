@@ -61,11 +61,11 @@ Until then, `check_schedule` says plainly that it checked only Open Media plans,
 
 | Provider | Discovery | Details | Your account events | Register | How |
 |---|---|---|---|---|---|
-| Luma | Yes (geo) | Yes | No | Handoff | [luma-discovery](https://github.com/mihirkavi/luma-discovery): Luma's public web data. The documented API is organizer-only (Luma Plus). |
-| Meetup | Yes (topic pages) | Yes | No | Handoff | [structured-event-feeds](https://github.com/mihirkavi/structured-event-feeds): schema.org data on sitemap-listed `/find/` pages. robots.txt forbids search query parameters. The GraphQL API needs Meetup Pro. |
+| Luma | Yes (geo) | Yes | No | Handoff | [luma-discovery](https://github.com/mihirkavi/LumaDiscovery): Luma's public web data. The documented API is organizer-only (Luma Plus). |
+| Meetup | Yes (topic pages) | Yes | No | Handoff | [structured-event-feeds](https://github.com/mihirkavi/StructuredEventFeeds): schema.org data on sitemap-listed `/find/` pages. robots.txt forbids search query parameters. The GraphQL API needs Meetup Pro. |
 | Eventbrite | Yes (browse pages) | Yes (event page gives time) | No | Handoff | structured-event-feeds. The public search API was discontinued. |
 | Organization feeds | Yes | Yes | No | Handoff | structured-event-feeds: ICS/webcal or schema.org (Stanford, IEEE chapters, Meetup group ICS, Luma calendar ICS). |
-| Cal.com | – | – | – | – | [calcom-availability](https://github.com/mihirkavi/calcom-availability): read-only busy times. It cannot create arbitrary iCloud events, so holds use the plan feed. |
+| Cal.com | – | – | – | – | [calcom-availability](https://github.com/mihirkavi/CalcomAvailability): read-only busy times. It cannot create arbitrary iCloud events, so holds use the plan feed. |
 | Ticketmaster | Not configured | – | – | – | Planned P1 (Discovery API key) |
 
 Assistant-side plugins (for example ChatGPT's Meetup, Luma, Eventbrite and Cal.com connectors) are not callable from an independently hosted backend. That's why the three extensions above exist as separate open-source repositories. They only read public data, respect robots.txt, and never sign in, register or purchase.

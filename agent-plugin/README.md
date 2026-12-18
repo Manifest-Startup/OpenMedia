@@ -26,18 +26,18 @@ Results show the way Open Media looks, black and white and content first: posts,
 
 | Where | How |
 |---|---|
-| **Claude Code** | `claude plugin marketplace add Manifest-Startup/open-media` then `claude plugin install open-media@open-media` |
-| **Codex** | `codex plugin marketplace add Manifest-Startup/open-media` then `codex plugin add open-media@open-media` |
+| **Claude Code** | `claude plugin marketplace add Manifest-Startup/OpenMedia` then `claude plugin install open-media@open-media` |
+| **Codex** | `codex plugin marketplace add Manifest-Startup/OpenMedia` then `codex plugin add open-media@open-media` |
 | **Claude, ChatGPT (connectors)** | Add a custom connector with `https://api.openmedia.site/account/mcp` and sign in with Open Media |
-| **VS Code** | Command palette → *Chat: Install Plugin from Source* → `Manifest-Startup/open-media`, or [add the MCP server](vscode:mcp/install?%7B%22name%22%3A%22open-media%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//api.openmedia.site/account/mcp%22%7D) |
-| **Cursor** | Plugins → install from `Manifest-Startup/open-media`, or [add the MCP server](cursor://anysphere.cursor-deeplink/mcp/install?name=open-media&config=eyJ1cmwiOiJodHRwczovL2FwaS5vcGVubWVkaWEuc2l0ZS9hY2NvdW50L21jcCJ9) |
+| **VS Code** | Command palette → *Chat: Install Plugin from Source* → `Manifest-Startup/OpenMedia`, or [add the MCP server](vscode:mcp/install?%7B%22name%22%3A%22open-media%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A//api.openmedia.site/account/mcp%22%7D) |
+| **Cursor** | Plugins → install from `Manifest-Startup/OpenMedia`, or [add the MCP server](cursor://anysphere.cursor-deeplink/mcp/install?name=open-media&config=eyJ1cmwiOiJodHRwczovL2FwaS5vcGVubWVkaWEuc2l0ZS9hY2NvdW50L21jcCJ9) |
 | **Antigravity** | `agy plugin install ./agent-plugin` from a clone of the repository |
-| **Gemini CLI** | `gemini extensions install https://github.com/Manifest-Startup/open-media` |
-| **Skills only** | `npx skills add Manifest-Startup/open-media` |
-| **GitHub Copilot CLI** | Add `Manifest-Startup/open-media` as a plugin marketplace; it reads the same `.claude-plugin/marketplace.json` and plugin |
+| **Gemini CLI** | `gemini extensions install https://github.com/Manifest-Startup/OpenMedia` |
+| **Skills only** | `npx skills add Manifest-Startup/OpenMedia` |
+| **GitHub Copilot CLI** | Add `Manifest-Startup/OpenMedia` as a plugin marketplace; it reads the same `.claude-plugin/marketplace.json` and plugin |
 | **Kiro** | Powers → add from GitHub, pointing at the `agent-plugin` folder (Kiro reads `plugin.json`, `mcp.json` and `skills/`) |
 | **OpenCode** | In `opencode.jsonc`: `"mcp": { "servers": { "open-media": { "type": "remote", "url": "https://api.openmedia.site/account/mcp" } } }`; it signs in with OAuth |
-| **Amp** | In `.amp/settings.json`: `"amp.mcpServers": { "open-media": { "url": "https://api.openmedia.site/account/mcp" } }`, and `amp skill add https://github.com/Manifest-Startup/open-media` |
+| **Amp** | In `.amp/settings.json`: `"amp.mcpServers": { "open-media": { "url": "https://api.openmedia.site/account/mcp" } }`, and `amp skill add https://github.com/Manifest-Startup/OpenMedia` |
 | **Goose** | Extensions → add a Streamable HTTP extension with `https://api.openmedia.site/account/mcp` |
 | **Windsurf** | In `mcp_config.json`: `"mcpServers": { "open-media": { "serverUrl": "https://api.openmedia.site/account/mcp" } }` |
 
@@ -105,6 +105,6 @@ Smithery, the Cline MCP Marketplace, the Claude connectors directory and ChatGPT
 
 Name, version and servers are kept equal across all of them by a test, and no file holds a token. Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `npm run agent-plugin:bump -- X.Y.Z` sets it everywhere and records it with a hash of the files in `release.json`, and the test fails until you do.
 
-- **Source:** [github.com/Manifest-Startup/open-media](https://github.com/Manifest-Startup/open-media)
+- **Source:** [github.com/Manifest-Startup/OpenMedia](https://github.com/Manifest-Startup/OpenMedia)
 - **Links:** [Privacy](https://api.openmedia.site/privacy) · [Terms](https://api.openmedia.site/terms) · [Support](https://api.openmedia.site/contact)
 - **License:** Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). The Open Media app and server it connects to are AGPL-3.0-only; using its MCP servers and API from this plugin is unaffected by that.

@@ -1,6 +1,6 @@
 # Open Media contributor licence agreement
 
-This agreement applies to every contribution (code, documentation, designs or other material) that you submit to the Open Media project at https://github.com/Manifest-Startup/open-media, for example through a pull request, a patch or an issue attachment. You accept it by adding a `Signed-off-by` line to your commits (see [CONTRIBUTING.md](CONTRIBUTING.md)). "Maintainer" means Mihir Kavishwar, the copyright holder of Open Media, and his successors and assigns.
+This agreement applies to every contribution (code, documentation, designs or other material) that you submit to the Open Media project at https://github.com/Manifest-Startup/OpenMedia, for example through a pull request, a patch or an issue attachment. You accept it by adding a `Signed-off-by` line to your commits (see [CONTRIBUTING.md](CONTRIBUTING.md)). "Maintainer" means Mihir Kavishwar, the copyright holder of Open Media, and his successors and assigns.
 
 ## 1. Developer Certificate of Origin
 
@@ -34,4 +34,4 @@ You confirm that you are legally entitled to make this grant; that, if your empl
 
 ## 5. Questions
 
-Open an issue at https://github.com/Manifest-Startup/open-media/issues before contributing if anything here is unclear.
+Open an issue at https://github.com/Manifest-Startup/OpenMedia/issues before contributing if anything here is unclear.
