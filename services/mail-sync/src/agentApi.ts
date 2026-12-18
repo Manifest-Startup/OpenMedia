@@ -16,7 +16,8 @@ import { z } from 'zod';
 import {
   agentInterfaces, attribution, honestStatus, licenses, mission, neverDefaults, philosophy, principles, promise, promises, roadmap, sourceRepository, surfaces, tagline,
 } from '../../../src/domain/about';
-import { AccountEdition, editionHasTool, paymentRails } from '../../../src/domain/agentEditions';
+import { AccountEdition, editionForTokenPath, editionHasTool, paymentRails } from '../../../src/domain/agentEditions';
+import { toolHints } from '../../../src/domain/agentToolHints';
 import { chatNetworks, unreachableChatNetworks } from '../../../src/domain/chatNetworks';
 import { authorNetworks, fetchAuthorPosts } from '../../../src/connectors/networkAuthors';
 import { farcasterProfile, networkConnectors, snapchain } from '../../../src/connectors/networkFeeds';
@@ -148,7 +149,7 @@ export const INBOX_MAIL_ROWS = 150;
 export function isAgentPath(pathname: string, method: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (isSitePath(path) || path === '/agent/identity' || path === '/ask' || path === '/feeds/posts.jsonl' || path.startsWith('/v1/auth/')) return true;
-  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp', '/me/mcp', '/me/directory/mcp'].includes(path)) return true;
+  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp'].includes(path) || editionForTokenPath(path)) return true;
   if (['/v1/feed', '/v1/search', '/v1/networks', '/v1/settings', '/v1/about', '/v1/events/upcoming', '/v1/transparency', '/v1/jobs', '/v1/profile-preview', '/v1/web-feeds/preview'].includes(path)) return true;
   if (path === '/v1/lenses' || path.startsWith('/v1/lenses/')) return true;
   if (path.startsWith('/v1/operator/') || path.startsWith('/v1/verification-tasks')) return true;
@@ -1517,14 +1518,23 @@ export class Account {
     return inboxThread(entry, messages.map((row) => nativeMessage(row, this.userId)));
   }
 
-  /** Reply in a conversation: a message for chats, an email (to the right people, threaded) for email. */
-  async inboxReply(id: string, body: unknown, replyToMessageId?: unknown, clientId?: unknown) {
+  /**
+   * Reply in a conversation: a message for chats, an email (to the right people, threaded) for email.
+   * Editions that withhold `send_bridged_message` (src/domain/agentEditions.ts) don't send into bridged
+   * chats here either: they hand the reply to the person with an `open_in_app` link.
+   */
+  async inboxReply(id: string, body: unknown, replyToMessageId?: unknown, clientId?: unknown, edition: AccountEdition = 'full') {
     const text = typeof body === 'string' ? body.trim() : '';
     if (!text) throw new AgentError(400, 'bad_request', 'Write a message first.');
     const { entry } = await this.inboxEntry(id);
     const replyTo = typeof replyToMessageId === 'string' ? entry.conversation.messages.find((message) => message.id === replyToMessageId) : undefined;
     if (entry.kind === 'chat') return { kind: entry.kind, ...(await this.send(id, text, clientId, replyToMessageId)) };
-    if (entry.kind === 'bridged') return { kind: entry.kind, ...(await this.sendBridged(id, text) as object) };
+    if (entry.kind === 'bridged') {
+      if (!editionHasTool(edition, 'send_bridged_message')) {
+        return { kind: entry.kind, sent: false, ...this.openInApp('chat-networks', 'Replies in WhatsApp, Signal and other chat apps are sent from the Open Media app.') };
+      }
+      return { kind: entry.kind, ...(await this.sendBridged(id, text) as object) };
+    }
     if (!entry.conversation.email) throw new AgentError(409, 'refused', 'This email can’t be answered from here.');
     if (text.length > 50000) throw new AgentError(400, 'bad_request', 'Emails can be up to 50,000 characters.');
     const reply = emailReply(entry.conversation.email, text, replyTo);
@@ -2028,7 +2038,7 @@ function tool(server: McpServer, name: string, config: { title: string; descript
     title: config.title,
     description: config.description,
     inputSchema: z.object(config.input),
-    annotations: { readOnlyHint: config.readOnly, openWorldHint: true, destructiveHint: !config.readOnly && /^(delete|remove|clear)_/.test(name) },
+    annotations: toolHints(name, config.readOnly),
     ...(config.view ? { _meta: { ui: { resourceUri: config.view }, 'openai/outputTemplate': config.view } } : {}),
   }, (async (args: Record<string, unknown>) => {
     try { return result(await run(args ?? {}), Boolean(config.view)); } catch (error) { return failure(error); }
@@ -2208,7 +2218,7 @@ function registerAccountTools(fullServer: McpServer, account: Account, edition: 
   // Email
   tool(server, 'list_inbox', { title: 'My inbox', description: 'The person’s whole inbox, newest first: Open Media chats, bridged chats and email (one conversation per person or company), as the app shows it.', input: { limit: z.number().int().min(1).max(200).optional() }, readOnly: true }, (args) => account.inbox(Number(args.limit ?? 100)));
   tool(server, 'open_inbox_conversation', { title: 'Open an inbox conversation', description: 'Read one conversation from list_inbox, laid out for reading, with email as clean text.', input: { conversationId: z.string() }, readOnly: true }, (args) => account.inboxConversation(String(args.conversationId)));
-  tool(server, 'reply_in_inbox', { title: 'Reply in the inbox', description: 'Reply in a conversation from list_inbox: a message in a chat, or an email to the right people, threaded. Confirm the exact text with the person first.', input: { conversationId: z.string(), text: z.string().min(1).max(50000), replyTo: z.string().optional().describe('Reply to this message id (from open_inbox_conversation).'), clientId: z.string().optional() }, readOnly: false }, (args) => account.inboxReply(String(args.conversationId), args.text, args.replyTo, args.clientId));
+  tool(server, 'reply_in_inbox', { title: 'Reply in the inbox', description: `Reply in a conversation from list_inbox: a message in a chat, or an email to the right people, threaded.${editionHasTool(edition, 'send_bridged_message') ? '' : ' For a chat from another app (WhatsApp, Signal and so on) it sends nothing and returns an open_in_app link: give it to the person.'} Confirm the exact text with the person first.`, input: { conversationId: z.string(), text: z.string().min(1).max(50000), replyTo: z.string().optional().describe('Reply to this message id (from open_inbox_conversation).'), clientId: z.string().optional() }, readOnly: false }, (args) => account.inboxReply(String(args.conversationId), args.text, args.replyTo, args.clientId, edition));
   tool(server, 'mark_inbox_read', { title: 'Mark an inbox conversation read', description: 'Mark a conversation from list_inbox read everywhere it came from, as opening it does.', input: { conversationId: z.string() }, readOnly: false }, (args) => account.inboxRead(String(args.conversationId)));
   tool(server, 'list_email', { title: 'Read my email', description: 'The person’s stored email from connected mailboxes (inbound and sent), newest first. Run sync_mailbox first for the latest.', input: { limit: z.number().int().min(1).max(500).optional() }, readOnly: true }, (args) => account.email(Number(args.limit ?? 50)));
   tool(server, 'list_mailboxes', { title: 'My mailboxes', description: 'Connected email accounts and whether each can send.', input: {}, readOnly: true }, () => account.mailAccounts());
@@ -2786,7 +2796,7 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
   if (agent && !(await withinLimit(env.PUBLIC_API_RATE_LIMITER, agent))) return limited();
   // Bodies on these routes are small JSON; refuse large ones before reading them. A LinkedIn PDF
   // (up to 2 MB, sent as base64) is the one larger body.
-  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || path === '/me/mcp' || path === '/me/directory/mcp' ? 3_000_000 : 262_144;
+  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || editionForTokenPath(path) ? 3_000_000 : 262_144;
   if (Number(request.headers.get('content-length') ?? '0') > bodyLimit) return json({ error: { code: 'too_large', message: 'The request body is too large.' } }, 0, 413);
   try {
     if (path === '/ask' && (request.method === 'POST' || request.method === 'GET')) return nlwebAsk(request, env, origin);
@@ -2829,9 +2839,10 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { ...publicHeaders, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     if (path === '/.well-known/mcp.json' || path === '/.well-known/mcp-server') return json(serverCard(origin), 3600);
     if (path === '/open/mcp') return withCors(await openMcp(env, origin).fetch(request));
-    if (path === '/me/mcp' || path === '/me/directory/mcp') {
+    const edition = editionForTokenPath(path);
+    if (edition) {
       const account = await Account.fromRequest(request, env, origin, internal);
-      return withCors(await accountMcp(env, origin, account, path === '/me/mcp' ? 'full' : 'directory').fetch(request));
+      return withCors(await accountMcp(env, origin, account, edition).fetch(request));
     }
 
     if (request.method === 'GET' && path === '/v1/feed') {

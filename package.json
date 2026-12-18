@@ -78,6 +78,7 @@
     "mail:check": "npm run check-mailbox --prefix services/mail-sync",
     "agent-plugin:sync": "node --import tsx scripts/sync-agent-plugin.ts && npm run -s claude-directory:build",
     "claude-directory:build": "node --import tsx scripts/build-claude-directory.ts",
+    "chatgpt-plugin:build": "node --import tsx scripts/build-chatgpt-plugin.ts",
     "agent-plugin:bump": "node --import tsx scripts/bump-agent-plugin.ts",
     "media:catalogs": "node --import tsx scripts/generate-message-media.ts",
     "icons:subset": "python3 scripts/subset-icons.py",

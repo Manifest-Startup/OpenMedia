@@ -89,7 +89,7 @@ One plugin folder serves every catalog (ADR 0027):
 | `.claude-plugin/plugin.json` + `.mcp.json` | Claude Code, the Claude plugin directory, VS Code and GitHub Copilot CLI (Claude format) | ADR 0027, [Copilot CLI plugins](https://docs.github.com/en/copilot/reference/cli-plugin-reference) |
 | `../.claude-plugin/marketplace.json` | Claude Code, Copilot CLI and VS Code (`chat.plugins.marketplaces`) | [VS Code agent plugins](https://code.visualstudio.com/docs/copilot/customization/agent-plugins) |
 | `.codex-plugin/plugin.json` + `../.agents/plugins/marketplace.json` | Codex (compatibility layout) | ADR 0027 |
-| `plugin.json` + `mcp.json` | [Agent Plugins](https://agent-plugins.org) 1.0.0: Codex, VS Code, Copilot CLI, Cursor (skills and servers), Kiro powers, and ChatGPT's plugin upload | [Kiro powers](https://kiro.dev/docs/powers/create), [ChatGPT submission](https://developers.openai.com/apps-sdk/deploy/submission) |
+| `plugin.json` + `mcp.json` | [Agent Plugins](https://agent-plugins.org) 1.0.0: Codex, VS Code, Copilot CLI, Cursor (skills and servers), and Kiro powers | [Kiro powers](https://kiro.dev/docs/powers/create) |
 | `.cursor-plugin/plugin.json` + `.cursor-plugin/mcp.json`, `../.cursor-plugin/marketplace.json` | Cursor (adds the slash commands) | [Cursor plugins](https://cursor.com/docs/reference/plugins) |
 | `.antigravity-plugin/plugin.json` + `mcp_config.json` | Antigravity | ADR 0027 |
 | `../gemini-extension.json` + `../GEMINI.md` | Gemini CLI | ADR 0027 |
@@ -100,6 +100,8 @@ One plugin folder serves every catalog (ADR 0027):
 | `commands/*.md` | Claude Code, Cursor | generated with the skills |
 
 Smithery, the Cline MCP Marketplace, the Claude connectors directory and ChatGPT apps take a URL or a form, not a file in this repository; the steps are in ADR 0043.
+
+The ChatGPT plugin directory takes a ZIP built from this folder by `npm run chatgpt-plugin:build` (into the git-ignored `dist/`). It connects one server, the account server's ChatGPT edition (`https://api.openmedia.site/account/chatgpt/mcp`), and leaves out payments, payouts, tips and paid posts, which OpenAI's plugin guidelines don't allow; the person does those in the app through `open_in_app`. The submission answers are in `docs/CHATGPT_PLUGIN_SUBMISSION.md`.
 
 Name, version and servers are kept equal across all of them by a test, and no file holds a token. Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `npm run agent-plugin:bump -- X.Y.Z` sets it everywhere and records it with a hash of the files in `release.json`, and the test fails until you do.
 

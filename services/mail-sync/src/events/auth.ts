@@ -1,5 +1,7 @@
 import { AuthorizationError, type AuthRequest, type OAuthHelpers } from '@cloudflare/workers-oauth-provider';
 
+import { authorizationErrorLocation } from './oauthErrors.js';
+
 import { grantedScopes } from './tools.js';
 
 /**
@@ -171,11 +173,7 @@ function html(body: string, status = 200, headers: Record<string, string> = {}):
 
 function oauthError(error: AuthorizationError): Response {
   if (!error.redirectUri) return html(page('Connection error', `<h1>Connection could not start</h1><p>${escapeHtml(error.description)}</p>`), 400);
-  const redirect = new URL(error.redirectUri);
-  redirect.searchParams.set('error', error.code);
-  redirect.searchParams.set('error_description', error.description);
-  if (error.state) redirect.searchParams.set('state', error.state);
-  return Response.redirect(redirect.toString(), 302);
+  return Response.redirect(authorizationErrorLocation({ code: error.code, description: error.description, redirectUri: error.redirectUri, state: error.state, issuer: error.issuer }), 302);
 }
 
 export async function sha256Hex(value: string): Promise<string> {
