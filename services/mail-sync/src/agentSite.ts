@@ -1106,7 +1106,7 @@ function docsMcp(origin: string) {
       title: 'Search Open Media docs',
       description: 'Find the Open Media documentation pages that mention a topic, such as "rate limits", "paid posts" or "authentication". Returns matching pages with the matching lines.',
       inputSchema: z.object({ query: z.string().min(2).max(200).describe('Words to look for') }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     }, (async ({ query }: { query: string }) => {
       const results = searchDocs(origin, query).map(({ path, title, url, matches }) => ({ path, title, url, matches }));
       return { content: [{ type: 'text' as const, text: JSON.stringify({ query, results }) }] };
@@ -1115,7 +1115,7 @@ function docsMcp(origin: string) {
       title: 'Read an Open Media docs page',
       description: 'Read one Open Media documentation page as Markdown by its path: /, /agents, /docs, /developers, /sandbox, /auth, /pricing, /about, /contact or /privacy.',
       inputSchema: z.object({ path: z.enum(pages.map((page) => page.path) as [string, ...string[]]).describe('The page path') }),
-      annotations: { readOnlyHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     }, (async ({ path }: { path: string }) => {
       const page = pages.find((item) => item.path === path)!;
       return { content: [{ type: 'text' as const, text: pageMarkdown(page, origin) }] };

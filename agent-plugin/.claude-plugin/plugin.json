@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "open-media",
   "displayName": "Open Media",
-  "version": "2.2.0",
+  "version": "2.2.6",
   "description": "Open Media for AI agents: one feed and search across Open Media, Farcaster, Lens, Hive and DeSo, your inbox (messages, email, chats) with read receipts, your own feed algorithm, web feeds, events, and your account, with every change confirmed first.",
   "author": {
     "name": "Open Media",
@@ -25,7 +25,7 @@
     "mcp",
     "open-source"
   ],
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://api.openmedia.site/agents",
   "supportUrl": "https://api.openmedia.site/contact",
   "privacyPolicyUrl": "https://api.openmedia.site/privacy",

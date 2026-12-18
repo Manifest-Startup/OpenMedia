@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "open-media-account": {
+      "type": "http",
+      "url": "https://api.openmedia.site/account/directory/mcp"
+    },
+    "open-media-docs": {
+      "type": "http",
+      "url": "https://api.openmedia.site/docs/mcp"
+    }
+  }
+}
