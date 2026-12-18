@@ -1,6 +1,6 @@
 # ChatGPT plugin directory: submission kit
 
-Ready-to-copy answers for the first submission of the Open Media plugin to the ChatGPT plugin directory. Field rules were checked against OpenAI's docs on 2026-12-17 (sources at the end). Never put passwords, tokens or reviewer credentials in this file, the repository or the ZIP.
+Compliance report: [compliance/chatgpt.md](compliance/chatgpt.md). Ready-to-copy answers for the first submission of the Open Media plugin to the ChatGPT plugin directory. Field rules were checked against OpenAI's docs on 2026-12-17 (sources at the end). Never put passwords, tokens or reviewer credentials in this file, the repository or the ZIP.
 
 ## Before you submit
 
@@ -44,7 +44,7 @@ Portal: <https://platform.openai.com/plugins> → **Upload new or existing plugi
 
 ## Review risks to watch
 
-- **Bridged chats in the inbox.** `list_inbox` and `reply_in_inbox` include chats the person bridged from WhatsApp, Signal and others, if they connected any in the app. Guideline 3.5 refuses plugins that "primarily function as unofficial connectors". Open Media's inbox is its own product, and the reviewer account has no bridged chats, but a reviewer may ask. If they do, the next step is to leave bridged conversations out of the ChatGPT edition's inbox tools.
+- **Bridged chats in the inbox.** `list_inbox` shows chats the person bridged from WhatsApp, Signal and others, if they connected any in the app, but the ChatGPT edition never sends into them: `reply_in_inbox` returns an `open_in_app` link (`chat-networks`) instead (guideline 3.5). The reviewer account has no bridged chats.
 - **Listings.** Listings are public posts with a price. No checkout happens in ChatGPT, which is why the Commerce answer is No. If a reviewer reads listings as commerce, explain that ChatGPT never takes or starts a payment.
 - **Hints.** Most writes others can see are `destructiveHint: true`, so ChatGPT asks before running them. That's intended.
 - **Annotation justifications.** OpenAI's docs disagree on whether each hint needs a written justification. Be ready to paste the rule from `src/domain/agentToolHints.ts`.
