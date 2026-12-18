@@ -197,7 +197,7 @@ export const agentInterfaces = {
   ],
 };
 
-export const sourceRepository = 'https://github.com/Manifest-Startup/open-media';
+export const sourceRepository = 'https://github.com/Manifest-Startup/OpenMedia';
 
 /** The licence of each part of the repository. NOTICE has the full map. */
 export const licenses = {
