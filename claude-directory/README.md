@@ -2,7 +2,7 @@
 
 Open Media is one open app for your social world: one feed and search across Open Media, Farcaster, Lens, Hive and DeSo, your inbox, your own feed algorithm, web feeds, events and your account. This plugin lets Claude do those things for you, and asks before any change others can see.
 
-This is the Claude directory's copy of the [Open Media plugin](https://github.com/Manifest-Startup/open-media/tree/main/agent-plugin), version 2.2.5.
+This is the Claude directory's copy of the [Open Media plugin](https://github.com/Manifest-Startup/open-media/tree/main/agent-plugin), version 2.2.6.
 
 ## Sign in
 

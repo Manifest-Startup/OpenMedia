@@ -155,3 +155,30 @@ test('the ChatGPT package meets OpenAI\'s listing rules and teaches only tools i
     assert.doesNotMatch(String(content), /\/(me|open|docs)\/mcp|Bearer|open-media-payments|USDC/, path);
   }
 });
+
+test('reduced editions hand bridged-chat replies to the person instead of sending them; the full edition sends', async () => {
+  const sent: string[] = [];
+  const account = Object.assign(Object.create(Account.prototype) as Account, {
+    inboxEntry: async () => ({ entry: { kind: 'bridged', conversation: { messages: [] } } }),
+    sendBridged: async (roomId: string) => { sent.push(roomId); return { sent: true }; },
+    appOrigin: () => 'https://openmedia.site',
+  });
+  async function reply(edition: 'full' | 'directory' | 'chatgpt') {
+    const server = accountMcp({} as AgentEnv, origin, account, edition);
+    const response = await server.fetch(new Request(`${origin}/me/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_in_inbox', arguments: { conversationId: '!room:bridge', text: 'On my way' } } }) }));
+    const text = await response.text();
+    const payload = text.trimStart().startsWith('{') ? text : text.split('\n').find((line) => line.startsWith('data: '))!.slice(6);
+    return JSON.parse((JSON.parse(payload) as { result: { content: { text: string }[] } }).result.content[0].text) as Record<string, unknown>;
+  }
+  for (const edition of ['chatgpt', 'directory'] as const) {
+    const result = await reply(edition);
+    assert.equal(result.sent, false, edition);
+    assert.match(JSON.stringify(result.action_required), /chat-networks|Chat/i, edition);
+  }
+  assert.deepEqual(sent, [], 'no reduced edition sent into a bridged chat');
+  assert.equal((await reply('full')).sent, true);
+  assert.deepEqual(sent, ['!room:bridge']);
+  const listed = (await tools('chatgpt')).find((tool) => tool.name === 'reply_in_inbox')!;
+  assert.match(listed.description, /open_in_app/);
+  assert.doesNotMatch((await tools('full')).find((tool) => tool.name === 'reply_in_inbox')!.description, /open_in_app/);
+});
