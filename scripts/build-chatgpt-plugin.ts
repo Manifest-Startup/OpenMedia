@@ -74,7 +74,7 @@ function applyEdits(path: string, text: string): string {
 /** The listing and review answers OpenAI reads from plugin.json (field rules: docs/CHATGPT_PLUGIN_SUBMISSION.md). */
 export const chatgptListing = {
   category: 'Communication',
-  longDescription: 'Open Media is one open app for your social world. Read and search public posts across Open Media, Farcaster, Lens, Hive and DeSo; catch up on your messages and email by person, with read receipts; shape your own feed algorithm in plain words and see its code; follow blogs, news and weather; find Bay Area events; and post, reply and manage your profile.\n\nYou sign in on Open Media\'s own page with "Sign in with Open Media". ChatGPT never sees your password. Everything that posts, sends, deletes or changes your account is shown to you first.\n\nSome steps stay in the Open Media app, and ChatGPT gives you a link to the exact place: payments, payouts, tips and paid posts, and connecting other mail or chat accounts. You need an Open Media account, which you can create at openmedia.site.',
+  longDescription: 'Open Media is one open app for your social world. Read and search public posts across Open Media, Farcaster, Lens, Hive and DeSo; catch up on your Open Media messages by person, with read receipts; shape your own feed algorithm in plain words and see its code; follow blogs, news and weather; find Bay Area events; and post, reply and manage your profile.\n\nYou sign in on Open Media\'s own page with "Sign in with Open Media". ChatGPT never sees your password. Everything that posts, sends, deletes or changes your account is shown to you first.\n\nSome steps stay in the Open Media app, and ChatGPT gives you a link to the exact place: payments, payouts, tips and paid posts. This plugin does not connect email or other chat apps. You need an Open Media account, which you can create at openmedia.site.',
   review: {
     test_cases: {
       positive: [
@@ -132,7 +132,7 @@ export const chatgptListing = {
   },
   publication: {
     countries: [] as string[],
-    release_notes: 'First release in ChatGPT: your Open Media feed and search across open networks, your inbox, posting, events and your own feed algorithm, with every change shown to you first.',
+    release_notes: 'First release in ChatGPT: your Open Media feed and search across open networks, your Open Media messages, posting, events and your own feed algorithm, with every change shown to you first.',
   },
 };
 
