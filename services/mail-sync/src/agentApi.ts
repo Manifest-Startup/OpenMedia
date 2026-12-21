@@ -16,6 +16,8 @@ import { z } from 'zod';
 import {
   agentInterfaces, attribution, honestStatus, licenses, mission, neverDefaults, philosophy, principles, promise, promises, roadmap, sourceRepository, surfaces, tagline,
 } from '../../../src/domain/about';
+import { AccountEdition, editionForTokenPath, editionHasTool, paymentRails } from '../../../src/domain/agentEditions';
+import { toolHints } from '../../../src/domain/agentToolHints';
 import { chatNetworks, unreachableChatNetworks } from '../../../src/domain/chatNetworks';
 import { authorNetworks, fetchAuthorPosts } from '../../../src/connectors/networkAuthors';
 import { farcasterProfile, networkConnectors, snapchain } from '../../../src/connectors/networkFeeds';
@@ -147,7 +149,7 @@ export const INBOX_MAIL_ROWS = 150;
 export function isAgentPath(pathname: string, method: string): boolean {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (isSitePath(path) || path === '/agent/identity' || path === '/ask' || path === '/feeds/posts.jsonl' || path.startsWith('/v1/auth/')) return true;
-  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp', '/me/mcp'].includes(path)) return true;
+  if (['/', '/v1', '/v1/openapi.json', '/llms.txt', '/.well-known/mcp.json', '/.well-known/mcp-server', '/open/mcp'].includes(path) || editionForTokenPath(path)) return true;
   if (['/v1/feed', '/v1/search', '/v1/networks', '/v1/settings', '/v1/about', '/v1/events/upcoming', '/v1/transparency', '/v1/jobs', '/v1/profile-preview', '/v1/web-feeds/preview'].includes(path)) return true;
   if (path === '/v1/lenses' || path.startsWith('/v1/lenses/')) return true;
   if (path.startsWith('/v1/operator/') || path.startsWith('/v1/verification-tasks')) return true;
@@ -1516,7 +1518,10 @@ export class Account {
     return inboxThread(entry, messages.map((row) => nativeMessage(row, this.userId)));
   }
 
-  /** Reply in a conversation: a message for chats, an email (to the right people, threaded) for email. */
+  /**
+   * Reply in a conversation: a message for chats, an email (to the right people, threaded) for email.
+   * Only the full edition registers it (src/domain/agentEditions.ts).
+   */
   async inboxReply(id: string, body: unknown, replyToMessageId?: unknown, clientId?: unknown) {
     const text = typeof body === 'string' ? body.trim() : '';
     if (!text) throw new AgentError(400, 'bad_request', 'Write a message first.');
@@ -2027,7 +2032,7 @@ function tool(server: McpServer, name: string, config: { title: string; descript
     title: config.title,
     description: config.description,
     inputSchema: z.object(config.input),
-    annotations: { readOnlyHint: config.readOnly, openWorldHint: true, destructiveHint: !config.readOnly && /^(delete|remove|clear)_/.test(name) },
+    annotations: toolHints(name, config.readOnly),
     ...(config.view ? { _meta: { ui: { resourceUri: config.view }, 'openai/outputTemplate': config.view } } : {}),
   }, (async (args: Record<string, unknown>) => {
     try { return result(await run(args ?? {}), Boolean(config.view)); } catch (error) { return failure(error); }
@@ -2074,7 +2079,20 @@ function registerPublicTools(server: McpServer, env: AgentEnv, origin: string) {
   tool(server, 'about_open_media', { title: 'About Open Media', description: 'The mission, principles, three promises, roadmap and honest status, plus every interface for agents.', input: {}, readOnly: true }, () => aboutOpenMedia(origin));
 }
 
-function registerAccountTools(server: McpServer, account: Account) {
+/** The server as one edition sees it: tools the edition leaves out are never registered (src/domain/agentEditions.ts). */
+function editionServer(server: McpServer, edition: AccountEdition): McpServer {
+  if (edition === 'full') return server;
+  return new Proxy(server, {
+    get(target, prop) {
+      if (prop === 'registerTool') return (name: string, ...rest: unknown[]) => (editionHasTool(edition, name) ? (target.registerTool as (...args: unknown[]) => unknown).call(target, name, ...rest) : undefined);
+      const value = Reflect.get(target, prop, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
+
+function registerAccountTools(fullServer: McpServer, account: Account, edition: AccountEdition = 'full') {
+  const server = editionServer(fullServer, edition);
   tool(server, 'ask_ai', { title: 'Ask Open Media AI', description: 'Send one message to the person’s Open Media AI chat, the single conversation in Messages where all their AI models answer. The free built-in model (Llama) answers unless they saved their own key or the text names a model (“@claude …”, “use GPT”). The exchange is saved in their AI chat. Never paste keys on the person’s behalf: they add their own in Settings → Open Media AI.', input: { text: z.string().min(1).max(8000) }, readOnly: false }, (args) => account.askAi({ text: args.text }));
   tool(server, 'get_ai_chat', { title: 'Read my AI chat', description: 'The person’s Open Media AI chat, oldest first, including their AI searches and which model answered each message.', input: { limit: z.number().int().min(1).max(500).optional() }, readOnly: true }, (args) => account.aiMessages(Number(args.limit ?? 100)));
   tool(server, 'get_me', { title: 'My profile', description: 'The signed-in person’s Open Media profile.', input: {}, readOnly: true, view: appViewUri }, () => account.me());
@@ -2138,8 +2156,8 @@ function registerAccountTools(server: McpServer, account: Account) {
   tool(server, 'list_my_payments', { title: 'My payments', description: 'Payments the person sent and received, newest first, with status and history. Private to the person.', input: { limit: z.number().int().min(1).max(200).optional() }, readOnly: true }, (args) => account.payments(Number(args.limit ?? 50)));
   tool(server, 'get_payment', { title: 'Get a payment', description: 'One of the person’s payments by id.', input: { paymentId: z.string() }, readOnly: true }, (args) => account.payment(String(args.paymentId)));
   tool(server, 'get_payment_options', { title: 'How something can be paid for', description: 'For a listing (contextType listing) or a post (tip or paid_post): whether card and USDC work, the price and the fee rates.', input: { postId: z.string(), contextType: z.enum(['listing', 'tip', 'paid_post']) }, readOnly: true }, (args) => args.contextType === 'listing' ? account.paymentOptions(String(args.postId)) : account.postPaymentOptions(String(args.postId)));
-  tool(server, 'start_payment', { title: 'Start a payment (asks first)', description: 'Pay for a listing, tip a creator or unlock a paid post. First call without confirm: it starts nothing and returns who is paid, the amount and every fee. Show that to the person; only if they agree, call again with confirm: true and expectedAmountMinor. Card: returns a Stripe checkout link the person opens themselves. USDC: returns the exact transfer for the person’s own wallet. Never choose a tip amount for the person.', input: {
-    contextType: z.enum(['listing', 'tip', 'paid_post']), postId: z.string(), rail: z.enum(['card', 'onchain']), chain: z.enum(['base-sepolia', 'base']).optional(),
+  tool(server, 'start_payment', { title: 'Start a payment (asks first)', description: `Pay for a listing, tip a creator or unlock a paid post. First call without confirm: it starts nothing and returns who is paid, the amount and every fee. Show that to the person; only if they agree, call again with confirm: true and expectedAmountMinor. Card: returns a Stripe checkout link the person opens themselves. ${edition === 'full' ? 'USDC: returns the exact transfer for the person’s own wallet.' : 'To pay in USDC, hand it to the person with open_in_app (setting payments).'} Never choose a tip amount for the person.`, input: {
+    contextType: z.enum(['listing', 'tip', 'paid_post']), postId: z.string(), rail: z.enum(paymentRails[edition]), ...(edition === 'full' ? { chain: z.enum(['base-sepolia', 'base']).optional() } : {}),
     amountMinor: z.number().int().min(100).max(50_000).optional().describe('Tips only: the amount the person chose, in cents'), confirm: z.boolean().optional(), expectedAmountMinor: z.number().int().optional(),
   }, readOnly: false }, (args) => account.startPaymentWithConfirmation(args));
   tool(server, 'submit_payment_transaction', { title: 'Report a USDC transaction', description: 'After the person’s wallet sent the USDC transfer, pass its transaction hash. Open Media then checks it on the network; it is not paid until that check passes.', input: { paymentId: z.string(), txHash: z.string() }, readOnly: false }, (args) => account.submitTransaction(String(args.paymentId), args.txHash));
@@ -2265,11 +2283,11 @@ function openMcp(env: AgentEnv, origin: string) {
   }, { legacy: 'stateless', responseMode: 'json' });
 }
 
-export function accountMcp(env: AgentEnv, origin: string, account: Account) {
+export function accountMcp(env: AgentEnv, origin: string, account: Account, edition: AccountEdition = 'full') {
   return createMcpHandler(() => {
     const server = new McpServer({ name: 'open-media-account', title: 'Open Media (your account)', version }, { instructions: `${instructions} These tools act as the signed-in person; ask before publishing, deleting or sending anything.` });
-    registerPublicTools(server, env, origin);
-    registerAccountTools(server, account);
+    registerPublicTools(editionServer(server, edition), env, origin);
+    registerAccountTools(server, account, edition);
     tool(server, 'translate_private_text', { title: 'Translate private text', description: 'Translates the person’s private text (their messages, bridged chats or email) into English or another language. Nothing is stored, cached or logged: the text is translated in memory and returned. Each text’s language is detected; text already in the target language comes back unchanged with translated: false.', input: translateInput, readOnly: true }, (args) => translateTexts(env, args, 'private'));
     return server;
   }, { legacy: 'stateless', responseMode: 'json' });
@@ -2772,7 +2790,7 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
   if (agent && !(await withinLimit(env.PUBLIC_API_RATE_LIMITER, agent))) return limited();
   // Bodies on these routes are small JSON; refuse large ones before reading them. A LinkedIn PDF
   // (up to 2 MB, sent as base64) is the one larger body.
-  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || path === '/me/mcp' ? 3_000_000 : 262_144;
+  const bodyLimit = path === '/v1/me/media/videos' ? maxVideoBytes : path === '/v1/me/professional/import' || path === '/v1/me/web-feeds/opml' || editionForTokenPath(path) ? 3_000_000 : 262_144;
   if (Number(request.headers.get('content-length') ?? '0') > bodyLimit) return json({ error: { code: 'too_large', message: 'The request body is too large.' } }, 0, 413);
   try {
     if (path === '/ask' && (request.method === 'POST' || request.method === 'GET')) return nlwebAsk(request, env, origin);
@@ -2815,9 +2833,10 @@ export async function handleAgentRequest(request: Request, env: AgentEnv, intern
     if (path === '/llms.txt') return new Response(llmsTxt(origin), { headers: { ...publicHeaders, 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     if (path === '/.well-known/mcp.json' || path === '/.well-known/mcp-server') return json(serverCard(origin), 3600);
     if (path === '/open/mcp') return withCors(await openMcp(env, origin).fetch(request));
-    if (path === '/me/mcp') {
+    const edition = editionForTokenPath(path);
+    if (edition) {
       const account = await Account.fromRequest(request, env, origin, internal);
-      return withCors(await accountMcp(env, origin, account).fetch(request));
+      return withCors(await accountMcp(env, origin, account, edition).fetch(request));
     }
 
     if (request.method === 'GET' && path === '/v1/feed') {

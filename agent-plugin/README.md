@@ -1,5 +1,3 @@
-<p align="center"><img src="assets/icon.png" width="96" height="96" alt="Open Media"></p>
-
 <h1 align="center">Open Media for AI agents</h1>
 
 <p align="center">Your open social world, in Claude, ChatGPT, Codex, VS Code, Cursor and Gemini.<br>One feed across Open Media, Farcaster, Lens, Hive and DeSo · one inbox for messages, email and chats · a feed algorithm you write yourself.</p>
@@ -91,7 +89,7 @@ One plugin folder serves every catalog (ADR 0027):
 | `.claude-plugin/plugin.json` + `.mcp.json` | Claude Code, the Claude plugin directory, VS Code and GitHub Copilot CLI (Claude format) | ADR 0027, [Copilot CLI plugins](https://docs.github.com/en/copilot/reference/cli-plugin-reference) |
 | `../.claude-plugin/marketplace.json` | Claude Code, Copilot CLI and VS Code (`chat.plugins.marketplaces`) | [VS Code agent plugins](https://code.visualstudio.com/docs/copilot/customization/agent-plugins) |
 | `.codex-plugin/plugin.json` + `../.agents/plugins/marketplace.json` | Codex (compatibility layout) | ADR 0027 |
-| `plugin.json` + `mcp.json` | [Agent Plugins](https://agent-plugins.org) 1.0.0: Codex, VS Code, Copilot CLI, Cursor (skills and servers), Kiro powers, and ChatGPT's plugin upload | [Kiro powers](https://kiro.dev/docs/powers/create), [ChatGPT submission](https://developers.openai.com/apps-sdk/deploy/submission) |
+| `plugin.json` + `mcp.json` | [Agent Plugins](https://agent-plugins.org) 1.0.0: Codex, VS Code, Copilot CLI, Cursor (skills and servers), and Kiro powers | [Kiro powers](https://kiro.dev/docs/powers/create) |
 | `.cursor-plugin/plugin.json` + `.cursor-plugin/mcp.json`, `../.cursor-plugin/marketplace.json` | Cursor (adds the slash commands) | [Cursor plugins](https://cursor.com/docs/reference/plugins) |
 | `.antigravity-plugin/plugin.json` + `mcp_config.json` | Antigravity | ADR 0027 |
 | `../gemini-extension.json` + `../GEMINI.md` | Gemini CLI | ADR 0027 |
@@ -103,7 +101,25 @@ One plugin folder serves every catalog (ADR 0027):
 
 Smithery, the Cline MCP Marketplace, the Claude connectors directory and ChatGPT apps take a URL or a form, not a file in this repository; the steps are in ADR 0043.
 
+The ChatGPT plugin directory takes a ZIP built from this folder by `npm run chatgpt-plugin:build` (into the git-ignored `dist/`). It connects one server, the account server's ChatGPT edition (`https://api.openmedia.site/account/chatgpt/mcp`), and leaves out payments, payouts, tips and paid posts, which OpenAI's plugin guidelines don't allow; the person does those in the app through `open_in_app`. The submission answers are in `docs/CHATGPT_PLUGIN_SUBMISSION.md`.
+
 Name, version and servers are kept equal across all of them by a test, and no file holds a token. Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `npm run agent-plugin:bump -- X.Y.Z` sets it everywhere and records it with a hash of the files in `release.json`, and the test fails until you do.
+
+## Data and other services
+
+The plugin reads and changes your Open Media account (profile, feed, inbox, email, posts and settings) through the three Open Media MCP servers, only after you sign in, and asks before any change others can see. Your content is kept in your Open Media account until you delete it.
+
+One skill can use a service other than Open Media, and only when you ask for it:
+
+- **Reactive Resume** (`rxresu.me`, or your own copy): to make a designed PDF of your resume, the `open-media-work` skill can send your public resume (JSON Resume format) to Reactive Resume through your own Reactive Resume connection. Open Media never stores your Reactive Resume key.
+
+**Other AI models.** Some tools return text another AI model wrote, not Claude: Open Media's AI chat, search summaries and translations. By default that model is Meta's Llama 3.3 70B, run by Cloudflare (Workers AI); translations can also use Meta's M2M-100, run by Cloudflare. If you add your own key in Settings → Open Media AI, your chosen provider (OpenAI, Anthropic, Google, OpenRouter, Groq, Mistral, DeepSeek or xAI) writes the chat and summaries instead.
+
+Weather alert feeds (National Weather Service, Met Office) are web feed addresses that Open Media follows for you; nothing about you is sent to them.
+
+## Assets
+
+The icons in `assets/` and `.claude-plugin/` are described in [docs/AGENT_PLUGIN_ASSETS.md](https://github.com/Manifest-Startup/open-media/blob/main/docs/AGENT_PLUGIN_ASSETS.md). The Claude directory refuses plugin text files that name image files, so the notes live outside this folder.
 
 - **Source:** [github.com/Manifest-Startup/open-media](https://github.com/Manifest-Startup/open-media)
 - **Links:** [Privacy](https://api.openmedia.site/privacy) · [Terms](https://api.openmedia.site/terms) · [Support](https://api.openmedia.site/contact)

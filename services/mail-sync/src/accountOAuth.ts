@@ -23,12 +23,19 @@
  */
 import type { AuthRequest, GrantType, OAuthHelpers, TokenExchangeCallbackOptions, TokenExchangeCallbackResult } from '@cloudflare/workers-oauth-provider';
 
+import { editionForOAuthPath, editionPaths } from '../../../src/domain/agentEditions';
 import { alreadyConnected } from '../../../src/domain/signInGateway';
 import { refreshSignIn, SignInEnv, SignInError } from './personSignIn.js';
 import { meetsPasskeyStep } from './session.js';
 
 export const ACCOUNT_SCOPE = 'account';
-export const accountMcpPath = '/account/mcp';
+export const accountMcpPath = editionPaths.full.oauth;
+/** The directory edition of the same server (src/domain/agentEditions.ts), for the Claude directory's plugin. */
+export const directoryMcpPath = editionPaths.directory.oauth;
+/** The ChatGPT edition of the same server, for the ChatGPT plugin directory. */
+export const chatgptMcpPath = editionPaths.chatgpt.oauth;
+/** Every OAuth address of the account server, one per edition. */
+export const accountMcpPaths: readonly string[] = Object.values(editionPaths).map((paths) => paths.oauth);
 
 export interface AccountOAuthEnv extends SignInEnv {
   OAUTH_PROVIDER: OAuthHelpers;
@@ -48,7 +55,7 @@ export function isAccountGrant(props: unknown): props is AccountGrantProps {
 /** An authorization request for the person's account, rather than the Events owner's planner. */
 export function wantsAccount(request: Pick<AuthRequest, 'scope' | 'resource'>): boolean {
   const resources = Array.isArray(request.resource) ? request.resource : request.resource ? [request.resource] : [];
-  return request.scope.includes(ACCOUNT_SCOPE) || resources.some((resource) => { try { return new URL(resource).pathname.replace(/\/+$/, '') === accountMcpPath; } catch { return false; } });
+  return request.scope.includes(ACCOUNT_SCOPE) || resources.some((resource) => { try { return editionForOAuthPath(new URL(resource).pathname) !== undefined; } catch { return false; } });
 }
 
 const challengeTtl = 900;
@@ -257,7 +264,7 @@ export async function accountTokenExchange(options: TokenExchangeCallbackOptions
 /** /account/mcp, once OAuth has checked the host's token: the account server, as the person. */
 export function accountMcpRequest(request: Request, props: AccountGrantProps): Request {
   const url = new URL(request.url);
-  url.pathname = '/me/mcp';
+  url.pathname = editionPaths[editionForOAuthPath(url.pathname) ?? 'full'].token;
   const forwarded = new Request(url, request);
   forwarded.headers.set('authorization', `Bearer ${props.accessToken}`);
   return forwarded;

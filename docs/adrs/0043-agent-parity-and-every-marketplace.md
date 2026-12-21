@@ -102,3 +102,27 @@ Every manifest, registry entry, package and link now names `Manifest-Startup/ope
   - open the Cline issue with `agent-plugin/assets/cline-400.png` (400×400);
   - re-submit the ChatGPT plugin ZIP and the Claude connector;
   - review `/terms`, as ADR 0027 asks.
+
+## Addendum (2026-12-16): the Claude directory edition
+
+The Claude directory's policy check refused the plugin for four kinds of tool: one that takes a third-party mailbox or chat-app password or code (`connect_mailbox`, chat-network sign-in), one that sends through a personal chat-app session (`send_bridged_message`), one that reports a crypto transfer the person signs (`submit_payment_transaction`, USDC in `start_payment`), and the email-code sign-in that hands a token to the agent.
+
+- **Decision:** the account server has two editions, one rule in `src/domain/agentEditions.ts`. `full` (`/account/mcp`) is unchanged. `directory` (`/account/directory/mcp`, same OAuth grant) registers every tool except those, and `start_payment` offers card only. Each left-out step is handed to the person with `open_in_app` (`email`, `chat-networks`, `payments`), as ADR 0048 asks for steps only their hand can finish.
+- **Plugin copy:** `claude-directory/` is generated from `agent-plugin/` by `npm run claude-directory:build` (also run by `agent-plugin:sync`). It connects `open-media-account` (directory edition) and `open-media-docs`, and rewrites the skill lines that taught the left-out tools. `services/mail-sync/src/agentEditions.test.ts` fails if it drifts or mentions them. The Claude directory listing points at `claude-directory/`; every other marketplace keeps `agent-plugin/`.
+- **Owner step:** the directory edition needs the Worker deployed before the listing works.
+
+## Addendum (2026-12-17): the ChatGPT edition and tool hints as data
+
+OpenAI's plugin guidelines allow commerce "only for physical goods", forbid selling digital goods (subscriptions, digital content, credits) and the "execution of money transfers, crypto transfers", and ask that no plugin collect passwords or one-time codes.
+
+- **Decision:** a third edition, `chatgpt` (`/account/chatgpt/mcp`, same OAuth grant), is the directory edition minus everything that offers, starts or sets up a payment or sells digital content: `get_payment_options`, `start_payment`, `start_payout_setup`, `refresh_payout_setup`, `set_tips` and `publish_paid_post`. Reading past payments stays. Each is handed to the person with `open_in_app` (`payments`, `tips`). Edition paths are data too (`editionPaths`), so the Worker, the OAuth routing and the plugin builds read one table.
+- **Package:** `npm run chatgpt-plugin:build` writes `dist/chatgpt-plugin/` and `dist/open-media-chatgpt-plugin-<version>.zip` from the directory copy's skills, without `open-media-payments`, with one server (OpenAI reads plugin-level test cases only when there is exactly one) and the listing and review answers in `plugin.json`. `agentEditions.test.ts` checks OpenAI's limits and that the package teaches no left-out tool. Submission steps: `docs/CHATGPT_PLUGIN_SUBMISSION.md`.
+- **Tool hints:** every tool's `readOnlyHint`, `destructiveHint` and `openWorldHint` now come from `src/domain/agentToolHints.ts`, for every edition. Sends others see, overwrites, revocations and payments are destructive (OpenAI: being able to undo it doesn't make it false); only tools that reach open networks, the web, outside services or other people are open-world. Every write tool must be listed as destructive or additive, or the test fails.
+- **OAuth:** authorization errors now carry `iss` (RFC 9207), as successful responses already did, and the Worker answers OpenAI's domain check at `/.well-known/openai-apps-challenge` from the `OPENAI_APPS_CHALLENGE_TOKEN` variable.
+- **Owner steps:** deploy the Worker, set the challenge token, and submit (the kit lists the rest).
+
+## Addendum (2026-12-21): no third-party passwords or personal sessions in reduced editions
+
+- **Context:** the Claude directory refused plugin 2.2.6 with two findings: "third-party password typed into your hosted page" and "acts on a platform through a personal session". Handing those steps to the app with `open_in_app` still sent people to a page Open Media hosts where they type another company's password (an IMAP app password, a chat app's code), and the inbox still read and answered chats through bridges that pair the person's own WhatsApp, Signal or Telegram.
+- **Decision:** the reduced editions (`directory`, `chatgpt`) don't offer those connections at all, with no hand-off: every mailbox tool and email tool (all mail connects with an app password today; Google and Microsoft sign-in join once they are switched on), every chat-bridge tool, and the combined inbox (`list_inbox`, `open_inbox_conversation`, `reply_in_inbox`, `mark_inbox_read`), which mixes both in. Open Media's own messages stay (`list_conversations`, `send_message`). The directory copy replaces the inbox skill and the catch-up, inbox and connect commands, and its README says what this copy doesn't connect. Bluesky stays: its app password is Bluesky's own credential for third-party apps, entered on the person's device and sent straight to Bluesky; Open Media keeps only the session, on the device.
+- **Unchanged:** the full edition and `agent-plugin/` keep every tool, so the app and agent parity (ADR 0048) are unaffected.
