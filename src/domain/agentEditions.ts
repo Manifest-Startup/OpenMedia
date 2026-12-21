@@ -2,7 +2,7 @@
  * Editions of the account MCP server (ADR 0048).
  *
  * `full` is every account tool. `directory` is the same server, minus the tools that the Claude
- * directory's policy does not list. `chatgpt` is the directory edition minus everything that
+ * directory's policy does not list (no third-party passwords, no personal sessions). `chatgpt` is the directory edition minus everything that
  * starts a payment, sets up payouts or sells digital content, which OpenAI's plugin guidelines
  * don't allow ("plugins may conduct commerce only for physical goods"; no money or crypto
  * transfers). People still do those things in Open Media: an edition's agents hand them over with
@@ -19,13 +19,37 @@ export interface DirectoryHandOff {
   setting?: 'email' | 'chat-networks' | 'payments' | 'tips';
 }
 
-/** Tools the directory edition does not register, and where the person does each one instead. */
+/**
+ * Tools the directory edition does not register, and why. Following the Claude directory's review:
+ * no connection that takes another company's password (every mailbox today connects with an app
+ * password; Google and Microsoft sign-in join once they are switched on) and nothing that reads or
+ * acts through a personal session on another platform (chat bridges pair the person's own
+ * WhatsApp, Signal or Telegram). The combined inbox mixes both in, so it goes too; Open Media's
+ * own messages stay (list_conversations, send_message). None of these hand off to a page where a
+ * password is typed: the edition simply doesn't offer them.
+ */
 export const directoryHandOffs: Readonly<Record<string, DirectoryHandOff>> = {
-  connect_mailbox: { reason: 'third_party_password', setting: 'email' },
-  start_chat_network_sign_in: { reason: 'third_party_password', setting: 'chat-networks' },
-  continue_chat_network_sign_in: { reason: 'third_party_password', setting: 'chat-networks' },
-  cancel_chat_network_sign_in: { reason: 'third_party_password', setting: 'chat-networks' },
-  send_bridged_message: { reason: 'personal_session', setting: 'chat-networks' },
+  connect_mailbox: { reason: 'third_party_password' },
+  list_mailboxes: { reason: 'third_party_password' },
+  sync_mailbox: { reason: 'third_party_password' },
+  remove_mailbox: { reason: 'third_party_password' },
+  list_email: { reason: 'third_party_password' },
+  send_email: { reason: 'third_party_password' },
+  mark_email_read: { reason: 'third_party_password' },
+  get_email_attachment: { reason: 'third_party_password' },
+  list_inbox: { reason: 'personal_session' },
+  open_inbox_conversation: { reason: 'personal_session' },
+  reply_in_inbox: { reason: 'personal_session' },
+  mark_inbox_read: { reason: 'personal_session' },
+  list_chat_networks: { reason: 'personal_session' },
+  chat_network_sign_in_options: { reason: 'personal_session' },
+  start_chat_network_sign_in: { reason: 'personal_session' },
+  continue_chat_network_sign_in: { reason: 'personal_session' },
+  cancel_chat_network_sign_in: { reason: 'personal_session' },
+  disconnect_chat_network: { reason: 'personal_session' },
+  list_bridged_chats: { reason: 'personal_session' },
+  mark_bridged_chat_read: { reason: 'personal_session' },
+  send_bridged_message: { reason: 'personal_session' },
   submit_payment_transaction: { reason: 'crypto_transaction', setting: 'payments' },
   // The directory edition is reached only over OAuth, so the email-code sign-in for token clients isn't needed.
   request_sign_in_code: { reason: 'signed_in_by_oauth' },

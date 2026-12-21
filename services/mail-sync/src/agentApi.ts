@@ -1520,21 +1520,15 @@ export class Account {
 
   /**
    * Reply in a conversation: a message for chats, an email (to the right people, threaded) for email.
-   * Editions that withhold `send_bridged_message` (src/domain/agentEditions.ts) don't send into bridged
-   * chats here either: they hand the reply to the person with an `open_in_app` link.
+   * Only the full edition registers it (src/domain/agentEditions.ts).
    */
-  async inboxReply(id: string, body: unknown, replyToMessageId?: unknown, clientId?: unknown, edition: AccountEdition = 'full') {
+  async inboxReply(id: string, body: unknown, replyToMessageId?: unknown, clientId?: unknown) {
     const text = typeof body === 'string' ? body.trim() : '';
     if (!text) throw new AgentError(400, 'bad_request', 'Write a message first.');
     const { entry } = await this.inboxEntry(id);
     const replyTo = typeof replyToMessageId === 'string' ? entry.conversation.messages.find((message) => message.id === replyToMessageId) : undefined;
     if (entry.kind === 'chat') return { kind: entry.kind, ...(await this.send(id, text, clientId, replyToMessageId)) };
-    if (entry.kind === 'bridged') {
-      if (!editionHasTool(edition, 'send_bridged_message')) {
-        return { kind: entry.kind, sent: false, ...this.openInApp('chat-networks', 'Replies in WhatsApp, Signal and other chat apps are sent from the Open Media app.') };
-      }
-      return { kind: entry.kind, ...(await this.sendBridged(id, text) as object) };
-    }
+    if (entry.kind === 'bridged') return { kind: entry.kind, ...(await this.sendBridged(id, text) as object) };
     if (!entry.conversation.email) throw new AgentError(409, 'refused', 'This email can’t be answered from here.');
     if (text.length > 50000) throw new AgentError(400, 'bad_request', 'Emails can be up to 50,000 characters.');
     const reply = emailReply(entry.conversation.email, text, replyTo);
@@ -2218,7 +2212,7 @@ function registerAccountTools(fullServer: McpServer, account: Account, edition: 
   // Email
   tool(server, 'list_inbox', { title: 'My inbox', description: 'The person’s whole inbox, newest first: Open Media chats, bridged chats and email (one conversation per person or company), as the app shows it.', input: { limit: z.number().int().min(1).max(200).optional() }, readOnly: true }, (args) => account.inbox(Number(args.limit ?? 100)));
   tool(server, 'open_inbox_conversation', { title: 'Open an inbox conversation', description: 'Read one conversation from list_inbox, laid out for reading, with email as clean text.', input: { conversationId: z.string() }, readOnly: true }, (args) => account.inboxConversation(String(args.conversationId)));
-  tool(server, 'reply_in_inbox', { title: 'Reply in the inbox', description: `Reply in a conversation from list_inbox: a message in a chat, or an email to the right people, threaded.${editionHasTool(edition, 'send_bridged_message') ? '' : ' For a chat from another app (WhatsApp, Signal and so on) it sends nothing and returns an open_in_app link: give it to the person.'} Confirm the exact text with the person first.`, input: { conversationId: z.string(), text: z.string().min(1).max(50000), replyTo: z.string().optional().describe('Reply to this message id (from open_inbox_conversation).'), clientId: z.string().optional() }, readOnly: false }, (args) => account.inboxReply(String(args.conversationId), args.text, args.replyTo, args.clientId, edition));
+  tool(server, 'reply_in_inbox', { title: 'Reply in the inbox', description: 'Reply in a conversation from list_inbox: a message in a chat, or an email to the right people, threaded. Confirm the exact text with the person first.', input: { conversationId: z.string(), text: z.string().min(1).max(50000), replyTo: z.string().optional().describe('Reply to this message id (from open_inbox_conversation).'), clientId: z.string().optional() }, readOnly: false }, (args) => account.inboxReply(String(args.conversationId), args.text, args.replyTo, args.clientId));
   tool(server, 'mark_inbox_read', { title: 'Mark an inbox conversation read', description: 'Mark a conversation from list_inbox read everywhere it came from, as opening it does.', input: { conversationId: z.string() }, readOnly: false }, (args) => account.inboxRead(String(args.conversationId)));
   tool(server, 'list_email', { title: 'Read my email', description: 'The person’s stored email from connected mailboxes (inbound and sent), newest first. Run sync_mailbox first for the latest.', input: { limit: z.number().int().min(1).max(500).optional() }, readOnly: true }, (args) => account.email(Number(args.limit ?? 50)));
   tool(server, 'list_mailboxes', { title: 'My mailboxes', description: 'Connected email accounts and whether each can send.', input: {}, readOnly: true }, () => account.mailAccounts());

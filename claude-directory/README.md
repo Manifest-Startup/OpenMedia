@@ -2,7 +2,7 @@
 
 Open Media is one open app for your social world: one feed and search across Open Media, Farcaster, Lens, Hive and DeSo, your inbox, your own feed algorithm, web feeds, events and your account. This plugin lets Claude do those things for you, and asks before any change others can see.
 
-This is the Claude directory's copy of the [Open Media plugin](https://github.com/Manifest-Startup/open-media/tree/main/agent-plugin), version 2.2.6.
+This is the Claude directory's copy of the [Open Media plugin](https://github.com/Manifest-Startup/open-media/tree/main/agent-plugin), version 2.2.7.
 
 ## Sign in
 
@@ -13,19 +13,23 @@ When you first use it, Claude connects to Open Media and asks you to **Sign in w
 - **2 MCP servers:**
   - `open-media-account` (`https://api.openmedia.site/account/directory/mcp`): your account, over OAuth
   - `open-media-docs` (`https://api.openmedia.site/docs/mcp`): Open Media's documentation, no sign-in
-- Skills and slash commands for the feed, inbox, posting, people, events, jobs, payments, selling, translation and settings.
+- Skills and slash commands for the feed, Open Media messages, posting, people, events, jobs, payments, selling, translation and settings.
 
 ## Done in the Open Media app
 
-Some steps need your own hand, so Claude gives you a link to the exact place in the app (Settings → Email, Settings → Chat networks, Settings → Payments) and checks afterwards:
+Some steps need your own hand, so Claude gives you a link to the exact place in the app (Settings → Payments) and checks afterwards:
 
-- connecting a mailbox or a chat app (any password or code goes into the app, never into the chat);
-- replying in a chat app such as WhatsApp or Signal;
 - paying in USDC from your own wallet. Card payments go through Stripe checkout, which you open yourself.
+
+Connecting a network to post to goes through that network's own approval: X, Threads, LinkedIn, Instagram and Facebook ask you to approve Open Media on their own sign-in page (OAuth), and Farcaster, Lens, Hive and DeSo use a key you approve in that network, which stays on your device. For Bluesky you create an app password for Open Media in Bluesky (Settings → Privacy and security → App passwords) and enter it in the Open Media app on your device, which sends it straight to Bluesky and keeps only the session Bluesky returns, on your device. The app password isn't kept and never reaches Open Media's server.
+
+## Not in this copy
+
+This copy of the plugin doesn't connect email or other chat apps (WhatsApp, Signal, Telegram and the like), and never asks for another service's password. It doesn't read or act through a personal account on another platform. Your Open Media messages, feed, posting, people, events, jobs, payments, selling, translation and settings are all here.
 
 ## Data and other services
 
-The plugin reads and changes your Open Media account (profile, feed, inbox, email, posts and settings) through the three Open Media MCP servers, only after you sign in, and asks before any change others can see. Your content is kept in your Open Media account until you delete it.
+The plugin reads and changes your Open Media account (profile, feed, messages, posts and settings) through the Open Media MCP servers above, only after you sign in, and asks before any change others can see. Your content is kept in your Open Media account until you delete it.
 
 One skill can use a service other than Open Media, and only when you ask for it:
 

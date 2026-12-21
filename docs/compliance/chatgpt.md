@@ -7,13 +7,13 @@
 | **Developer app** | Plugin "Open Media" in the Manifest Startup organization at <https://platform.openai.com/plugins>, managed by the organization owner. Package built by `npm run chatgpt-plugin:build` |
 | **Secrets** | None held for OpenAI. `OPENAI_APPS_CHALLENGE_TOKEN` (domain-verification token, public by design) is a Worker variable in `services/mail-sync`. OAuth grants are stored by `@cloudflare/workers-oauth-provider` in the `OAUTH_KV` namespace |
 | **Status** | Built, off (endpoint not deployed; plugin is a draft, not submitted) |
-| **Last reviewed** | 2026-12-18 by Claude Code for Mihir Kavishwar |
+| **Last reviewed** | 2026-12-21 by Claude Code for Mihir Kavishwar |
 | **Next review** | 2027-06-18, or sooner when OpenAI changes its plugin guidelines, submission rules or auth requirements, or the edition's tools change |
 | **Related ADRs** | 0027, 0043 (and its directory-edition addendum), 0048 |
 
 ## Summary
 
-The ChatGPT edition is the account server minus every tool OpenAI's guidelines don't allow: no third-party passwords or one-time codes, no payments, payouts, tips or paid posts, and no sending through unofficial chat bridges (including through `reply_in_inbox`). Each one is handed to the person in the Open Media app with `open_in_app`. Every tool carries a title and all three hints. Open items are the owner's: deploy, domain verification, a reviewer account, a demo video, and confirming the privacy policy covers agent access.
+The ChatGPT edition is the account server minus every tool OpenAI's guidelines don't allow: no third-party passwords or one-time codes (so no email or mailbox tools, since every mailbox connects with an app password today), no payments, payouts, tips or paid posts, and no chat bridges or combined inbox at all. Payments are handed to the person in the Open Media app with `open_in_app`; email and other chat apps are simply not offered. Every tool carries a title and all three hints. Open items are the owner's: deploy, domain verification, a reviewer account, a demo video, and confirming the privacy policy covers agent access.
 
 ## What Open Media accesses and keeps
 
@@ -32,9 +32,9 @@ OpenAI receives the tool results ChatGPT asks for during the person's conversati
 | CGPT-01 | OAuth with PKCE; CIMD or DCR client registration | OpenAI auth docs (2026-12-17) | Authorization server advertises S256, CIMD and DCR; `mcp.json` sets client mode `cimd` | `services/mail-sync/src/accountOAuth.ts`; `agentEditions.test.ts` "the ChatGPT path reaches the ChatGPT edition as the person, and asks for the account" | Complies |
 | CGPT-02 | `iss` on authorization responses (RFC 9207) for the stable redirect URI | OpenAI auth docs (2026-12-17) | `iss` on success and error redirects; `authorization_response_iss_parameter_supported` | `services/mail-sync/src/events/oauthErrors.ts:7-14`; `openaiChallenge.test.ts` "authorization errors carry iss" | Complies |
 | CGPT-03 | Domain verification at `/.well-known/openai-apps-challenge` | OpenAI submission docs (2026-12-17) | Token served as plain text, 404 until set | `services/mail-sync/src/openaiChallenge.ts`; `openaiChallenge.test.ts` | Partial: token not set yet (GAP-CGPT-1) |
-| CGPT-04 | No collecting passwords, one-time codes or other credentials in chat | Plugin guidelines (2026-12-17) | `connect_mailbox`, chat-app sign-in and email-code sign-in tools are not registered; `open_in_app` hands them off | `src/domain/agentEditions.ts` `directoryHandOffs`, `chatgptHandOffs`; `agentEditions.test.ts` "takes no third-party password" | Complies |
+| CGPT-04 | No collecting passwords, one-time codes or other credentials in chat | Plugin guidelines (2026-12-17) | Every mailbox, email and chat-app sign-in tool and the email-code sign-in are not registered, with no hand-off to a password page | `src/domain/agentEditions.ts` `directoryHandOffs`, `chatgptHandOffs`; `agentEditions.test.ts` "takes no third-party password" | Complies |
 | CGPT-05 | Commerce only for physical goods; no money or crypto transfers, no digital goods | Plugin guidelines (2026-12-17) | Payment, payout, tip and paid-post tools are left out; listings are posts, paid for only in the app | `src/domain/agentEditions.ts:40` `chatgptHandOffs`; `agentEditions.test.ts` "the ChatGPT edition is the directory edition minus…" | Complies |
-| CGPT-06 | Not primarily an unofficial connector; no pass-through for unofficial integrations | Plugin guidelines 3.5 (2026-12-17) | `send_bridged_message` is left out, and `reply_in_inbox` hands bridged-chat replies to the app instead of sending them | `services/mail-sync/src/agentApi.ts` `inboxReply`; `agentEditions.test.ts` "reduced editions hand bridged-chat replies to the person…" | Complies |
+| CGPT-06 | Not primarily an unofficial connector; no pass-through for unofficial integrations | Plugin guidelines 3.5 (2026-12-17) | Every chat-bridge tool and the combined inbox (`list_inbox`, `reply_in_inbox` …) are left out | `src/domain/agentEditions.ts`; `agentEditions.test.ts` "reduced editions offer no email, chat-bridge or combined-inbox tool" | Complies |
 | CGPT-07 | Accurate tool titles and `readOnlyHint`, `destructiveHint`, `openWorldHint` on every tool | Plugin guidelines, submission docs (2026-12-17) | Hints are data, every write classified in exactly one list | `src/domain/agentToolHints.ts:2-13`; `agentEditions.test.ts` "every tool on every edition has a title and all three hints" | Complies |
 | CGPT-08 | Writes ask the person first | Plugin guidelines (2026-12-17) | Destructive and outward writes are `destructiveHint: true`; skills tell agents to confirm text before sending | `src/domain/agentToolHints.ts`; `src/domain/agentSkills.ts` | Complies |
 | CGPT-09 | Listing: valid category, URLs, icons, 5 positive and 3 negative test cases; no credentials in the package | Submission docs (2026-12-17) | Checked by the package build and its test | `scripts/build-chatgpt-plugin.ts`; `agentEditions.test.ts` "the ChatGPT package meets OpenAI's listing rules…" | Complies |
@@ -59,7 +59,7 @@ OpenAI receives the tool results ChatGPT asks for during the person's conversati
 - **What data does ChatGPT get?** Only what the person's request needs, through tools that act as the signed-in person under their own permissions (CGPT-01, CGPT-08). Open Media stores only the OAuth grant (see the data table).
 - **Does it take passwords or codes?** No. Those steps open in the Open Media app (CGPT-04).
 - **Does it move money or sell anything?** No. Payments, payouts, tips and paid posts happen only in the app (CGPT-05).
-- **Does it send through WhatsApp, Signal or other bridged chats?** No. The ChatGPT edition hands those replies to the app (CGPT-06).
+- **Does it send through WhatsApp, Signal or other bridged chats?** No. The ChatGPT edition has no chat-bridge tools (CGPT-06).
 - **How does a person disconnect?** Settings → Apps signed in with Open Media, or ask the agent to use `revoke_app` (CGPT-14).
 
 ## Sources
@@ -75,3 +75,4 @@ OpenAI receives the tool results ChatGPT asks for during the person's conversati
 | Date | Change |
 |---|---|
 | 2026-12-18 | First report, for plugin 2.2.6: ChatGPT edition, bridged-chat replies handed off in reduced editions. |
+| 2026-12-21 | Plugin 2.2.7: reduced editions drop every email, mailbox, chat-bridge and combined-inbox tool (no hand-off to a password page), after the Claude directory's review (ADR 0043 addendum 2026-12-21). |

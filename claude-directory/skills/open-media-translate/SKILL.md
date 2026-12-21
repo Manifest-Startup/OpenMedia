@@ -1,6 +1,6 @@
 ---
 name: open-media-translate
-description: "Translate Open Media posts, comments, clip captions, event descriptions and the person’s own messages and email into English or another language, the way the app does automatically: detect each text’s language, translate what is not already in the target language, and name the original language. Use when a person asks what a non-English post, reply or message says, or wants a feed or inbox summarised in their language."
+description: "Translate Open Media posts, comments, clip captions, event descriptions and the person’s own messages into English or another language, the way the app does automatically: detect each text’s language, translate what is not already in the target language, and name the original language. Use when a person asks what a non-English post, reply or message says, or wants a feed or inbox summarised in their language."
 ---
 
 # Translating on Open Media
@@ -14,11 +14,11 @@ The Open Media app detects the language of every post, comment, event descriptio
 3. Each result has `text`, `source` (the detected language), `target` and `translated`. Text already in the target language comes back unchanged with `translated: false`; very short text ("gm", a name) may be detected as `und` and left as it is.
 4. Public translations are cached by a hash of the text, so the same post is translated once for everyone.
 
-## Private text: messages, bridged chats, email
+## Private text: messages
 
 1. Use `translate_private_text` on `open-media-account`.
 2. Private text is translated in memory and returned. It is never stored, cached or logged.
-3. Never send a person's messages or email to `translate_text` or the public GET route.
+3. Never send a person's messages to `translate_text` or the public GET route.
 
 ## Rules
 

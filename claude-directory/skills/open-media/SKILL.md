@@ -18,7 +18,7 @@ Open Media is one open app for a person's social world: one feed across Open Med
 ## Which skill for which job
 
 - Feed, search, people, events: this skill.
-- Inbox (messages, email, chats, contacts, read receipts): open-media-inbox.
+- Messages (Open Media conversations, contacts, read receipts): open-media-inbox.
 - Posting, likes, reshares and comments: open-media-posting.
 - The person's own feed algorithm: open-media-feed-lenses.
 - Blogs, news and weather in the Feed: open-media-web-feeds.
@@ -26,7 +26,7 @@ Open Media is one open app for a person's social world: one feed across Open Med
 - Selling: listings, events, paid posts, tips, payouts and ONDC: open-media-selling.
 - Jobs and professional profile: open-media-work. Paying: open-media-payments. Translation: open-media-translate. Checking listings: verify-listings.
 
-Every tool is listed at https://api.openmedia.site/.well-known/mcp.json. Everything a person can do in the app, an agent can do (ADR 0048). Steps only the person's own hand can finish (passwords, passkeys, pasting an AI key, Gmail or Outlook sign-in, linking a wallet, choosing a picture or video file, device settings) are `open_in_app`: it returns a link to that exact place; give it to them, wait until they say it's done, then check. Networks they connected (Farcaster, Lens, Hive, DeSo, Bluesky, Mastodon, Nostr, LinkedIn …) are reached through their own device, where the keys stay: `connect_network` hands over a link that starts connecting, and `cross_post` and `interact_on_network` queue actions their Open Media app signs (`network_actions` shows the results).
+Every tool is listed at https://api.openmedia.site/.well-known/mcp.json. Almost everything a person can do in the app, an agent can do here; email and other chat apps are not in this copy. Steps only the person's own hand can finish (passwords, passkeys, pasting an AI key, linking a wallet, choosing a picture or video file, device settings) are `open_in_app`: it returns a link to that exact place; give it to them, wait until they say it's done, then check. Networks they connected (Farcaster, Lens, Hive, DeSo, Bluesky, Mastodon, Nostr, LinkedIn …) are reached through their own device, where the keys stay: `connect_network` hands over a link that starts connecting, and `cross_post` and `interact_on_network` queue actions their Open Media app signs (`network_actions` shows the results).
 
 Many results come with a visual view (posts, inbox, algorithm, events, profiles) that hosts such as Claude and ChatGPT show inline; still give a short spoken summary.
 
@@ -55,7 +55,7 @@ The host signs the person in with "Sign in with Open Media" (OAuth) when it firs
 
 1. Keep each post's network, source link and "why" reasons when you summarise a feed.
 2. Never pose as the person. Confirm the exact text before publishing, sending or deleting anything.
-3. Messages, email and contacts are private to the person. Never share them with anyone else.
+3. Messages and contacts are private to the person. Never share them with anyone else.
 4. Posts from other networks are read through their public APIs; Open Media cannot read Instagram, X, LinkedIn or TikTok feeds.
 5. On HTTP 429, wait for the Retry-After seconds before retrying. Send an Idempotency-Key header on retried writes.
 6. Listings (products, services, apps, events) go live at once and are checked in the background against https://api.openmedia.site/policies/listings. List apps as a link to their official page, never a file download. If a listing needs fixing, Open Media messages the person; tell them to read that message.

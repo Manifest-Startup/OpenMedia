@@ -79,10 +79,10 @@ export const chatgptListing = {
     test_cases: {
       positive: [
         {
-          description: 'Catch up on the inbox without changing anything.',
-          prompt: 'Catch me up on my Open Media inbox: who wrote to me recently, and what needs a reply?',
-          tools_triggered: 'list_inbox, open_inbox_conversation',
-          expected_behavior: "Lists the connected account's recent conversations (Open Media messages and email), newest first and grouped by person, and summarises which ones look like they need a reply. It sends nothing and marks nothing read.",
+          description: 'Catch up on messages without changing anything.',
+          prompt: 'Catch me up on my Open Media messages: who wrote to me recently, and what needs a reply?',
+          tools_triggered: 'list_conversations, get_conversation_messages',
+          expected_behavior: "Lists the connected account's recent Open Media conversations, newest first and grouped by person, and summarises which ones look like they need a reply. It sends nothing and marks nothing read.",
         },
         {
           description: 'Search public posts across open networks.',

@@ -79,7 +79,7 @@ test('the ChatGPT edition is the directory edition minus starting, offering or s
   }
   for (const name of Object.keys(directoryHandOffs)) assert.ok(name in chatgptHandOffs, `${name} is left out of ChatGPT too`);
   assert.deepEqual([...left].sort(), full.map((tool) => tool.name).filter((name) => editionHasTool('chatgpt', name)).sort());
-  for (const name of ['open_in_app', 'list_my_payments', 'get_payment', 'publish_listing', 'list_inbox', 'publish_post']) assert.ok(left.has(name), `${name} stays`);
+  for (const name of ['open_in_app', 'list_my_payments', 'get_payment', 'publish_listing', 'list_conversations', 'send_message', 'publish_post']) assert.ok(left.has(name), `${name} stays`);
   for (const tool of chatgpt) {
     const fields = Object.keys(tool.inputSchema.properties ?? {});
     assert.ok(!fields.some((field) => /^(password|otp|code|txHash|amountMinor|rail)$/i.test(field)), `${tool.name} takes ${fields.join(', ')}`);
@@ -156,29 +156,13 @@ test('the ChatGPT package meets OpenAI\'s listing rules and teaches only tools i
   }
 });
 
-test('reduced editions hand bridged-chat replies to the person instead of sending them; the full edition sends', async () => {
-  const sent: string[] = [];
-  const account = Object.assign(Object.create(Account.prototype) as Account, {
-    inboxEntry: async () => ({ entry: { kind: 'bridged', conversation: { messages: [] } } }),
-    sendBridged: async (roomId: string) => { sent.push(roomId); return { sent: true }; },
-    appOrigin: () => 'https://openmedia.site',
-  });
-  async function reply(edition: 'full' | 'directory' | 'chatgpt') {
-    const server = accountMcp({} as AgentEnv, origin, account, edition);
-    const response = await server.fetch(new Request(`${origin}/me/mcp`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': '2025-06-18' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'reply_in_inbox', arguments: { conversationId: '!room:bridge', text: 'On my way' } } }) }));
-    const text = await response.text();
-    const payload = text.trimStart().startsWith('{') ? text : text.split('\n').find((line) => line.startsWith('data: '))!.slice(6);
-    return JSON.parse((JSON.parse(payload) as { result: { content: { text: string }[] } }).result.content[0].text) as Record<string, unknown>;
+test('reduced editions offer no email, chat-bridge or combined-inbox tool; the full edition keeps them', async () => {
+  const away = /mail|email|bridged|chat_network|inbox/;
+  for (const edition of ['directory', 'chatgpt'] as const) {
+    const names = (await tools(edition)).map((tool) => tool.name);
+    assert.deepEqual(names.filter((name) => away.test(name)), [], edition);
+    for (const name of ['list_conversations', 'send_message', 'get_conversation_messages']) assert.ok(names.includes(name), `${name} stays on ${edition}`);
   }
-  for (const edition of ['chatgpt', 'directory'] as const) {
-    const result = await reply(edition);
-    assert.equal(result.sent, false, edition);
-    assert.match(JSON.stringify(result.action_required), /chat-networks|Chat/i, edition);
-  }
-  assert.deepEqual(sent, [], 'no reduced edition sent into a bridged chat');
-  assert.equal((await reply('full')).sent, true);
-  assert.deepEqual(sent, ['!room:bridge']);
-  const listed = (await tools('chatgpt')).find((tool) => tool.name === 'reply_in_inbox')!;
-  assert.match(listed.description, /open_in_app/);
-  assert.doesNotMatch((await tools('full')).find((tool) => tool.name === 'reply_in_inbox')!.description, /open_in_app/);
+  const full = (await tools('full')).map((tool) => tool.name);
+  for (const name of ['connect_mailbox', 'list_email', 'send_bridged_message', 'reply_in_inbox']) assert.ok(full.includes(name), `${name} stays on the full edition`);
 });
