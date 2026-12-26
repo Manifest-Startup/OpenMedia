@@ -3,7 +3,7 @@ import tls from 'node:tls';
 
 import MailComposer from 'nodemailer/lib/mail-composer';
 
-import { UserFacingError } from './errors.js';
+import { MailSignInError, UserFacingError } from './errors.js';
 import { MailAccountInput, OutgoingMail, SmtpSettings, SyncedMessage } from './types.js';
 
 /** Connection details after the hostname has been checked and resolved. */
@@ -87,8 +87,9 @@ export async function sendSmtp(
     await session.command('DATA', [354], 'send');
     await session.data(raw.toString('utf8'));
     await session.quit();
-  } catch {
-    throw new UserFacingError('The outgoing mail server did not accept this message. Try again, or check the mailbox settings.');
+  } catch (error) {
+    logSmtp(error, connection);
+    throw sendFailure(error, connection, account.email);
   } finally {
     session?.close();
   }
@@ -181,10 +182,42 @@ class SmtpSession {
   }
 }
 
+/** A code 5.7.8 (RFC 4954), or 534/535, is the password; other refusals (a 4xx, "too many logins") may pass. */
+function signInRefused(error: unknown): boolean {
+  return error instanceof SmtpReplyError && error.stage === 'auth' && /^53[45]\b|\b5\.7\.8\b/m.test(error.reply);
+}
+
+/** Why an email wasn't sent, in words that say what to do next. */
+function sendFailure(error: unknown, connection: SmtpConnection, email: string): UserFacingError {
+  if (signInRefused(error)) return new MailSignInError(reconnectMessage(email));
+  if (error instanceof SmtpReplyError && error.stage === 'send' && /^[45]\d\d/.test(error.reply)) {
+    return new UserFacingError(`Your email wasn't sent. The mail server ${connection.host} refused it: “${lastLine(error.reply)}”`);
+  }
+  if (error instanceof SmtpReplyError && error.stage === 'auth') {
+    return new UserFacingError(`Your email wasn't sent. The mail server ${connection.host} didn't let ${email} sign in just now. Try again in a few minutes.`);
+  }
+  return new UserFacingError(`Your email may not have been sent: the connection to the mail server ${connection.host} failed. Check your Sent mail, then try again.`);
+}
+
+/** Said wherever a saved mailbox password stops working (sending and syncing). */
+export function reconnectMessage(email: string): string {
+  return `${email} was signed out: its mail server no longer accepts the saved password. Reconnect it in Open Media (openmedia.site/settings/email) with a new app password.`;
+}
+
+/** The reason stays in the logs, without addresses (a server's reply can repeat the recipient's). */
+function logSmtp(error: unknown, connection: SmtpConnection): void {
+  const reply = error instanceof SmtpReplyError ? error : undefined;
+  console.log(JSON.stringify({ event: 'smtp_send_failed', host: connection.host, stage: reply?.stage ?? 'connect', reply: lastLine(reply?.reply ?? (error instanceof Error ? error.message : '')).replace(/[^\s<>]+@[^\s<>]+/g, '…') }));
+}
+
+function lastLine(reply: string): string {
+  return reply.split('\n').pop()?.slice(0, 160) ?? '';
+}
+
 function describeSmtpError(error: unknown, connection: SmtpConnection): string {
   const where = `${connection.host}:${connection.port}`;
   if (error instanceof SmtpReplyError && error.stage === 'auth') {
-    const reply = error.reply.split('\n').pop()?.slice(0, 160) ?? '';
+    const reply = lastLine(error.reply);
     return `The outgoing mail server ${where} didn't accept the username or app password${reply ? ` (it said “${reply}”)` : ''}. Check that the username is your full email address and that the app password is typed as shown.`;
   }
   return `Could not sign in to the outgoing mail server ${where}. Check the server, port, security, and app password.`;

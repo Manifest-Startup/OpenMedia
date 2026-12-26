@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createServer, Socket } from 'node:net';
 import test from 'node:test';
 
+import { MailSignInError } from './errors.js';
 import { sendSmtp, SmtpConnection, SmtpSocket, testSmtp } from './smtp.js';
 
 const encoder = new TextEncoder();
@@ -11,7 +12,7 @@ const decoder = new TextDecoder();
  * An in-memory SMTP server that answers like iCloud: STARTTLS on 587, AUTH only after TLS, and
  * several reply lines in one chunk. `upgraded` records whether the client switched to TLS.
  */
-function fakeIcloud({ password = 'good-password', auth = 'LOGIN PLAIN' } = {}) {
+function fakeIcloud({ password = 'good-password', auth = 'LOGIN PLAIN', refused = '535 5.7.8 Authentication failed', data = '250 2.0.0 queued' } = {}) {
   const state = { upgraded: false, commands: [] as string[] };
   const outbox: Uint8Array[] = [encoder.encode('220 iCloud SMTP ready\r\n')];
   let wake: (() => void) | undefined;
@@ -21,7 +22,7 @@ function fakeIcloud({ password = 'good-password', auth = 'LOGIN PLAIN' } = {}) {
   const reply = (text: string) => { outbox.push(encoder.encode(text)); wake?.(); };
   const handle = (line: string) => {
     if (inData) {
-      if (line === '.') { inData = false; reply('250 2.0.0 queued\r\n'); }
+      if (line === '.') { inData = false; reply(`${data}\r\n`); }
       else state.commands.push(`DATA ${line}`);
       return;
     }
@@ -29,14 +30,14 @@ function fakeIcloud({ password = 'good-password', auth = 'LOGIN PLAIN' } = {}) {
     if (loginStep === 'user') { loginStep = 'pass'; reply('334 UGFzc3dvcmQ6\r\n'); return; }
     if (loginStep === 'pass') {
       loginStep = undefined;
-      reply(Buffer.from(line, 'base64').toString() === password ? '235 2.7.0 Authentication successful\r\n' : '535 5.7.8 Authentication failed\r\n');
+      reply(Buffer.from(line, 'base64').toString() === password ? '235 2.7.0 Authentication successful\r\n' : `${refused}\r\n`);
       return;
     }
     if (line.startsWith('EHLO')) reply(`250-outbound.icloud.test\r\n250-PIPELINING\r\n${state.upgraded ? `250-AUTH ${auth}\r\n` : '250-STARTTLS\r\n'}250 SMTPUTF8\r\n`);
     else if (line === 'STARTTLS') reply('220 2.0.0 Ready to start TLS\r\n');
     else if (line.startsWith('AUTH PLAIN ')) {
       if (!state.upgraded) reply('530 5.7.0 Must issue a STARTTLS command first\r\n');
-      else reply(Buffer.from(line.slice(11), 'base64').toString().split('\0')[2] === password ? '235 2.7.0 Authentication successful\r\n' : '535 5.7.8 Authentication failed\r\n');
+      else reply(Buffer.from(line.slice(11), 'base64').toString().split('\0')[2] === password ? '235 2.7.0 Authentication successful\r\n' : `${refused}\r\n`);
     } else if (line === 'AUTH LOGIN') { loginStep = 'user'; reply('334 VXNlcm5hbWU6\r\n'); }
     else if (line.startsWith('MAIL FROM:') || line.startsWith('RCPT TO:')) reply('250 2.1.0 OK\r\n');
     else if (line === 'DATA') { inData = true; reply('354 End data with <CR><LF>.<CR><LF>\r\n'); }
@@ -146,4 +147,35 @@ test('a group reply reaches everyone in Cc and is stored with all of them', asyn
   for (const recipient of ['ana@example.test', 'bo@example.test', 'cy@example.test']) assert.ok(commands.includes(`RCPT TO:<${recipient}>`), recipient);
   assert.ok(commands.includes('DATA Cc: bo@example.test, cy@example.test'));
   assert.deepEqual(sent.to, ['ana@example.test', 'bo@example.test', 'cy@example.test']);
+});
+
+const note = { to: ['friend@example.test'], subject: 'test', text: 'test' };
+
+test('sending with a password the server no longer accepts says to reconnect, not to try again', async () => {
+  const server = fakeIcloud({ password: 'other-password' });
+  await assert.rejects(sendSmtp(icloud, account, note, async () => server.socket), (error: Error) => {
+    assert.ok(error instanceof MailSignInError);
+    assert.match(error.message, /person@example\.test was signed out.*Reconnect it in Open Media \(openmedia\.site\/settings\/email\) with a new app password/);
+    assert.doesNotMatch(error.message, /good-password/);
+    return true;
+  });
+  assert.ok(!server.state.commands.some((command) => command.startsWith('MAIL FROM')), 'nothing was sent');
+});
+
+test('a sign-in refused only for now does not ask for a new password', async () => {
+  const server = fakeIcloud({ password: 'other-password', refused: '454 4.7.0 Temporary authentication failure' });
+  await assert.rejects(sendSmtp(icloud, account, note, async () => server.socket), (error: Error) => {
+    assert.ok(!(error instanceof MailSignInError));
+    assert.match(error.message, /Try again in a few minutes/);
+    return true;
+  });
+});
+
+test('a refused message says what the server said', async () => {
+  const server = fakeIcloud({ data: '550 5.7.1 Message rejected due to local policy' });
+  await assert.rejects(sendSmtp(icloud, account, note, async () => server.socket), /wasn't sent.*550 5\.7\.1 Message rejected due to local policy/);
+});
+
+test('a dropped connection is a connection problem, and may or may not have sent', async () => {
+  await assert.rejects(sendSmtp(icloud, account, note, async () => { throw new Error('refused'); }), /may not have been sent: the connection/);
 });

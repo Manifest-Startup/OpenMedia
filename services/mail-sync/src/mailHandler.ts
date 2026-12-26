@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { Bridges, BridgesEnv, withoutReadTimes } from './bridges.js';
 import { decryptSecret, encryptSecret } from './crypto.js';
 import { approvalRedirect, createSignedKeyRequest, FarcasterSignerEnv, farcasterPublishingConfigured, forwardSignedMessage, parseEd25519PublicKey } from './farcasterSigner.js';
-import { UserFacingError } from './errors.js';
+import { MailSignInError, UserFacingError } from './errors.js';
 import { formatCursor, parseCursor } from './mailCursor.js';
 import { markSeenImap, syncImap, testImap } from './imap.js';
 import { accessToken, exchangeMailCode, formatApiCursor, isMailOAuthProvider, mailAppReturnURL, mailAuthorizeURL, mailOAuthHosts, MailOAuthEnv, MailOAuthProvider, mailOAuthStatus, parseApiCursor, parseSecret, revokeMailGrant, sendMailApi, serializeSecret, syncMailApi } from './mailOAuth.js';
@@ -26,7 +26,7 @@ import { parseGifQuery, searchGifs, GifSearchEnv } from './gifSearch.js';
 import { syncPop3, testPop3 } from './pop3.js';
 import { sendSmtp, SmtpConnection, testSmtp } from './smtp.js';
 import { SupabaseRestRepository } from './supabaseRestRepository.js';
-import { MailAccountInput, OutgoingMail, SmtpSettings } from './types.js';
+import { MailAccountInput, OutgoingMail, SmtpSettings, StoredMailAccount } from './types.js';
 import { describeValidationError } from './validation.js';
 
 export interface Limiter { limit(options: { key: string }): Promise<{ success: boolean }> }
@@ -281,7 +281,7 @@ export async function handleMailRequest(request: Request, env: MailEnv): Promise
       let readChanged = false;
       // IMAP downloads only new mail and saves batch by batch, so attachments never pile up in
       // memory. With ?wait=1 it then waits for new mail, so the app can long-poll (ADR 0025).
-      const messages = account.protocol === 'imap'
+      const messages = await trackSignIn(repository, account, async () => account.protocol === 'imap'
         ? await syncImap(input, {
           save: (batch) => repository.saveMessages(session.userId, account.id, batch),
           known: (ids) => repository.knownSenders(account.id, ids),
@@ -294,7 +294,7 @@ export async function handleMailRequest(request: Request, env: MailEnv): Promise
           cursor: since?.kind === 'pop' ? since.pop : undefined,
           onCursor: (pop) => { cursor = formatCursor({ kind: 'pop', pop }); },
           known: (ids) => repository.knownSenders(account.id, ids),
-        });
+        }));
       if (account.protocol !== 'imap' && messages.length) await repository.saveMessages(session.userId, account.id, messages);
       // File bytes stay on the server; clients read stored mail through the database.
       const summaries = messages.map(({ attachments, ...message }) => ({ ...message, attachmentCount: attachments?.length ?? 0 }));
@@ -343,7 +343,8 @@ export async function handleMailRequest(request: Request, env: MailEnv): Promise
       if (messageId && (await repository.knownSenders(account.id, [messageId])).has(messageId)) {
         return json(200, { message: { sourceMessageId: messageId, mailbox: 'Sent', subject: mail.subject, from: account.email, to: [...mail.to, ...(mail.cc ?? [])], text: mail.text }, replayed: true }, headers);
       }
-      const sent = await sendSmtp(await smtpConnection(account.smtp, env), { ...account, password: decryptSecret(account.encryptedSecret, env.MAIL_CREDENTIALS_KEY) }, mail, undefined, messageId);
+      const smtp = await smtpConnection(account.smtp, env);
+      const sent = await trackSignIn(repository, account, () => sendSmtp(smtp, { ...account, password: decryptSecret(account.encryptedSecret, env.MAIL_CREDENTIALS_KEY) }, mail, undefined, messageId));
       await repository.saveMessages(session.userId, account.id, [sent]);
       return json(201, { message: sent }, headers);
     }
@@ -462,6 +463,18 @@ export async function handleMailRequest(request: Request, env: MailEnv): Promise
     const status = error instanceof PasskeyStepRequired ? 403 : message.includes('session') ? 401 : 400;
     console.error(JSON.stringify({ event: 'mail_request_failed', method: request.method, path, status, errorType: error instanceof Error ? error.name : 'UnknownError' }));
     return json(status, { error: message }, headers);
+  }
+}
+
+/** Runs one use of a mailbox's saved sign-in and keeps its status true: 'error' once the server refuses it, 'connected' when it works again. */
+export async function trackSignIn<T>(repository: SupabaseRestRepository, account: StoredMailAccount, work: () => Promise<T>): Promise<T> {
+  try {
+    const result = await work();
+    if (account.status === 'error') await repository.setStatus(account.id, 'connected');
+    return result;
+  } catch (error) {
+    if (error instanceof MailSignInError && account.status !== 'error') await repository.setStatus(account.id, 'error');
+    throw error;
   }
 }
 

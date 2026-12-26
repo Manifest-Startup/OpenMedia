@@ -1,7 +1,8 @@
 import { FetchMessageObject, ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 
-import { UserFacingError } from './errors.js';
+import { MailSignInError, UserFacingError } from './errors.js';
+import { reconnectMessage } from './smtp.js';
 import { bodyTextOf } from './mailBody.js';
 import { collectAttachments, collectRemoteImages } from './mailMedia.js';
 import { verifySender } from './senderVerification.js';
@@ -67,6 +68,12 @@ async function logoutQuietly(client: ImapFlow): Promise<void> {
     clearTimeout(timer);
   }
   client.close();
+}
+
+/** The server refused the password itself, not "try later" (RFC 5530 UNAVAILABLE, LIMIT, INUSE). */
+function signInRefused(error: unknown): boolean {
+  const detail = error as { authenticationFailed?: boolean; serverResponseCode?: string };
+  return Boolean(detail.authenticationFailed) && !/^(UNAVAILABLE|LIMIT|INUSE|SERVERBUG|CONTACTADMIN)$/i.test(detail.serverResponseCode ?? '');
 }
 
 /** Plain-language reason a mail server connection failed; never includes the password. */
@@ -171,6 +178,7 @@ export async function syncImap(input: MailAccountInput, { limits = syncLimits, s
     if (error instanceof SaveFailed) { logSync('save', started, messages.length, error.cause); throw error.cause; }
     logSync(stage, started, messages.length, error);
     if (messages.length) return messages;
+    if (stage === 'connect' && signInRefused(error)) throw new MailSignInError(reconnectMessage(input.email));
     throw new UserFacingError(describeMailError(error, input, 'IMAP'));
   } finally { await logoutQuietly(client); }
 }
@@ -206,8 +214,8 @@ function changeIn(client: ImapFlow, exists: number, ms: number): Promise<boolean
 
 /** One line per sync for Workers Logs: the step, timing and counts, never addresses or content. */
 function logSync(stage: string, started: number, count: number, error?: unknown): void {
-  const detail = error as { code?: string; message?: string } | undefined;
-  console.log(JSON.stringify({ event: 'imap_sync', stage, ms: Date.now() - started, messages: count, ...(error ? { errorCode: detail?.code, error: detail?.message?.slice(0, 120) } : {}) }));
+  const detail = error as { code?: string; message?: string; authenticationFailed?: boolean; serverResponseCode?: string } | undefined;
+  console.log(JSON.stringify({ event: 'imap_sync', stage, ms: Date.now() - started, messages: count, ...(error ? { errorCode: detail?.code, error: detail?.message?.slice(0, 120), signInFailed: detail?.authenticationFailed, responseCode: detail?.serverResponseCode } : {}) }));
 }
 
 /** Reads one folder's new mail and returns where it now stands (undefined when the server gives no UIDNEXT). */
