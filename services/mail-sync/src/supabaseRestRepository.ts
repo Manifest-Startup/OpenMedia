@@ -85,6 +85,11 @@ export class SupabaseRestRepository {
     return await this.rpc<boolean>('open_media_update_mail_secret', { p_account_id: accountId, p_encrypted_secret: encryptedSecret });
   }
 
+  /** Records whether the saved sign-in still works. Best effort: it never hides the mail error itself. */
+  async setStatus(accountId: string, status: 'connected' | 'error'): Promise<void> {
+    try { await this.rpc<boolean>('open_media_set_mail_status', { p_account_id: accountId, p_status: status }); } catch { /* the next sync records it */ }
+  }
+
   async deleteAccount(userId: string, accountId: string): Promise<boolean> {
     // Storage files are not removed by the database cascade; delete them first.
     await this.removeFolder(`${userId}/${accountId}`);

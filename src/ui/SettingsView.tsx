@@ -140,7 +140,8 @@ export function SettingsView({ onClose, onMailSynced, focus }: SettingsViewProps
     return () => { controller.abort(); clearTimeout(timer); setDetecting(false); };
   }, [formEmail]);
 
-  const openForm = () => { setMailError(''); setDetected(undefined); setShowServers(false); setMailForm({ ...emptyMailForm }); };
+  // With an address: reconnecting that mailbox. Connecting it again repairs it in place (the server matches the address).
+  const openForm = (email = '') => { setMailError(''); setDetected(undefined); setShowServers(false); setMailForm(withEmail(emptyMailForm, email)); };
   const closeForm = () => { setMailForm(undefined); setMailError(''); };
 
   const submitMail = async () => {
@@ -218,6 +219,7 @@ export function SettingsView({ onClose, onMailSynced, focus }: SettingsViewProps
   };
 
   const statusFor = (account: ConnectedMailAccount) => {
+    if (account.status === 'error') return 'Signed out';
     const count = syncedCounts[account.id];
     const synced = count == null ? '' : ` · ${count} ${count === 1 ? 'message' : 'messages'} synced`;
     const via = account.protocol === 'gmail' ? ' · Connected with your Google account' : account.protocol === 'outlook' ? ' · Connected with your Microsoft account' : '';
@@ -333,12 +335,14 @@ export function SettingsView({ onClose, onMailSynced, focus }: SettingsViewProps
               <TextButton label="Cancel" onPress={() => setConfirmRemove(undefined)} disabled={mailBusy} />
               <TextButton label="Remove" danger onPress={() => disconnect(account)} disabled={mailBusy} />
             </> : <>
-              <TextButton label="Sync" onPress={() => syncExisting(account)} disabled={mailBusy} />
+              {account.status === 'error'
+                ? <TextButton label="Reconnect" onPress={() => openForm(account.email)} disabled={mailBusy} />
+                : <TextButton label="Sync" onPress={() => syncExisting(account)} disabled={mailBusy} />}
               <TextButton label="Remove" onPress={() => setConfirmRemove(account.id)} disabled={mailBusy} />
             </>}
           </View>
         ))}
-        <Pressable accessibilityRole="button" onPress={openForm} style={[styles.row, mailAccounts.length > 0 && styles.rowDivider]}>
+        <Pressable accessibilityRole="button" onPress={() => openForm()} style={[styles.row, mailAccounts.length > 0 && styles.rowDivider]}>
           <View style={styles.rowIcon}><Ionicons name="add" size={20} color={colors.text} /></View>
           <View style={styles.rowCopy}><Text style={styles.rowTitle}>Add email account</Text><Text style={styles.rowDetail}>Gmail, Outlook, iCloud, Yahoo, Fastmail, Zoho, or any IMAP/SMTP provider</Text></View>
           <Ionicons name="chevron-forward" size={18} color={colors.textTertiary} />
