@@ -15,7 +15,7 @@ Three findings changed the plan:
 ## Decision
 
 - Serve MCP (`/mcp`), a REST mirror (`/v1/events/tools/*`) and OAuth 2.1 (`@cloudflare/workers-oauth-provider`) from the existing production Worker. The existing mail and public API routes pass through unchanged.
-- Build the missing provider access as **separate public MIT repositories** that read only public data: `luma-discovery`, `structured-event-feeds` (ICS + schema.org, robots.txt-aware) and `calcom-availability`.
+- Build the missing provider access as **separate public MIT repositories** that read only public data: `luma-discovery`, `structured-event-feeds` (ICS + schema.org, robots.txt-aware) and `calcom-availability`. (Since 2026-12-30, `luma-discovery` is part of `structured-event-feeds`.)
 - Store state in **Cloudflare D1** behind `EventStore`, keyed by `user_id`. Revisit Postgres/PostGIS when multi-user scale or geo queries need it.
 - Write calendar holds to a **signed, subscribable ICS feed**. Read availability through Cal.com. Agents see one calendar capability.
 - Make registration a **handoff**. Outcomes are recorded as `user_reported`, never as provider-confirmed.

@@ -61,7 +61,7 @@ Until then, `check_schedule` says plainly that it checked only Open Media plans,
 
 | Provider | Discovery | Details | Your account events | Register | How |
 |---|---|---|---|---|---|
-| Luma | Yes (geo) | Yes | No | Handoff | [luma-discovery](https://github.com/mihirkavi/luma-discovery): Luma's public web data. The documented API is organizer-only (Luma Plus). |
+| Luma | Yes (geo) | Yes | No | Handoff | [structured-event-feeds](https://github.com/mihirkavi/structured-event-feeds): Luma's public web data. The documented API is organizer-only (Luma Plus). |
 | Meetup | Yes (topic pages) | Yes | No | Handoff | [structured-event-feeds](https://github.com/mihirkavi/structured-event-feeds): schema.org data on sitemap-listed `/find/` pages. robots.txt forbids search query parameters. The GraphQL API needs Meetup Pro. |
 | Eventbrite | Yes (browse pages) | Yes (event page gives time) | No | Handoff | structured-event-feeds. The public search API was discontinued. |
 | Organization feeds | Yes | Yes | No | Handoff | structured-event-feeds: ICS/webcal or schema.org (Stanford, IEEE chapters, Meetup group ICS, Luma calendar ICS). |
@@ -86,7 +86,7 @@ ChatGPT · Claude · other agents          apps / scripts
               ├─ lifecycle.ts      plan state machine (hold ≠ registration ≠ attendance)
               ├─ calendar.ts       Cal.com availability + plan calendar feed
               └─ store.ts          Cloudflare D1 (open-media-events)
-            Providers: luma-discovery · structured-event-feeds · calcom-availability (public repos)
+            Providers: structured-event-feeds · calcom-availability (public repos)
 ```
 
 **Storage:** Cloudflare D1 instead of the plan's PostgreSQL + PostGIS. D1 needs no extra credentials, doesn't pause, and binds directly to the existing Worker, while the Supabase project used by the app was paused. Every user-owned table has `user_id`. Distance uses haversine in code. `EventStore` is the only persistence boundary, so a later move to Postgres/PostGIS stays contained. See [ADR 0005](../adrs/0005-open-media-events-layer-1.md).

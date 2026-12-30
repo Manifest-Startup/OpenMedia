@@ -84,7 +84,7 @@ ChatGPT / Claude / other MCP clients (OAuth 2.1)
             │
 same Worker, /mcp and /v1/events/tools/* → src/events engine → D1 (open-media-events)
             │
-luma-discovery · structured-event-feeds · calcom-availability (separate public repos)
+structured-event-feeds · calcom-availability (separate public repos)
 ```
 
 Important boundaries:

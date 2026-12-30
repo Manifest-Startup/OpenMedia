@@ -1,5 +1,4 @@
-import { LumaDiscoveryClient } from 'luma-discovery';
-import { providerForUrl, sources, StructuredFeedClient } from 'structured-event-feeds';
+import { LumaDiscoveryClient, providerForUrl, sources, StructuredFeedClient } from 'structured-event-feeds';
 
 import { PLACES, type Area } from './areas.js';
 import type { EventStore } from './store.js';
@@ -35,7 +34,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Luma',
     role: 'discovery',
     access: 'Public discovery data from api.lu.ma (undocumented, read-only, no account)',
-    extension: 'https://github.com/mihirkavi/luma-discovery',
+    extension: 'https://github.com/mihirkavi/structured-event-feeds',
     capabilities: { discover: 'supported', get_event: 'supported', get_my_events: 'unsupported', register: 'handoff', cancel_registration: 'handoff', open_registration_url: 'supported' },
     notes: "Luma's documented API is organizer-only (Luma Plus, calendar-scoped). Attendee RSVP has no permitted API, so registration is a link handoff.",
   },
