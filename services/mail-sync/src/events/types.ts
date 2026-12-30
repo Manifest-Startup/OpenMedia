@@ -1,4 +1,4 @@
-import type { DiscoveredEvent } from 'luma-discovery';
+import type { DiscoveredEvent } from 'structured-event-feeds';
 
 export type { DiscoveredEvent };
 
