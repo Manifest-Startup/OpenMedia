@@ -15,8 +15,8 @@ classifiers = ["License :: OSI Approved :: Apache Software License", "Programmin
 [project.urls]
 Homepage = "https://api.openmedia.site/developers"
 Documentation = "https://api.openmedia.site/docs"
-Repository = "https://github.com/Manifest-Startup/open-media"
-Issues = "https://github.com/Manifest-Startup/open-media/issues"
+Repository = "https://github.com/Manifest-Startup/OpenMedia"
+Issues = "https://github.com/Manifest-Startup/OpenMedia/issues"
 
 [tool.setuptools]
 packages = ["open_media"]

@@ -5,7 +5,7 @@
   "project": {
     "name": "Open Media",
     "kind": "expo",
-    "repository": "Manifest-Startup/open-media",
+    "repository": "Manifest-Startup/OpenMedia",
     "appRoot": ".",
     "platforms": [
       "ios",

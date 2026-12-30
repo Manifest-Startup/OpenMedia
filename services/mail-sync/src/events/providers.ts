@@ -35,7 +35,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Luma',
     role: 'discovery',
     access: 'Public discovery data from api.lu.ma (undocumented, read-only, no account)',
-    extension: 'https://github.com/mihirkavi/luma-discovery',
+    extension: 'https://github.com/mihirkavi/LumaDiscovery',
     capabilities: { discover: 'supported', get_event: 'supported', get_my_events: 'unsupported', register: 'handoff', cancel_registration: 'handoff', open_registration_url: 'supported' },
     notes: "Luma's documented API is organizer-only (Luma Plus, calendar-scoped). Attendee RSVP has no permitted API, so registration is a link handoff.",
   },
@@ -44,7 +44,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Meetup',
     role: 'discovery',
     access: "schema.org Event data on Meetup's public, sitemap-listed find pages; group ICS feeds you add",
-    extension: 'https://github.com/mihirkavi/structured-event-feeds',
+    extension: 'https://github.com/mihirkavi/StructuredEventFeeds',
     capabilities: { discover: 'supported', get_event: 'supported', get_my_events: 'unsupported', register: 'handoff', cancel_registration: 'handoff', open_registration_url: 'supported' },
     notes: "Meetup's GraphQL API needs a Meetup Pro subscription and OAuth approval for RSVP. robots.txt disallows search query parameters, so only topic pages are read.",
   },
@@ -53,7 +53,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Eventbrite',
     role: 'discovery',
     access: 'schema.org Event data on public /d/ browse pages and event pages',
-    extension: 'https://github.com/mihirkavi/structured-event-feeds',
+    extension: 'https://github.com/mihirkavi/StructuredEventFeeds',
     capabilities: { discover: 'supported', get_event: 'supported', get_my_events: 'unsupported', register: 'handoff', cancel_registration: 'handoff', open_registration_url: 'supported' },
     notes: "Eventbrite's public event-search API was discontinued; ticket orders require Eventbrite checkout. Browse pages give dates only; the event page supplies the time.",
   },
@@ -62,7 +62,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Organization feeds',
     role: 'discovery',
     access: 'Any public ICS/webcal feed or page with schema.org events that you add (universities, IEEE/ACM chapters, cities, venues, Meetup groups, Luma calendars)',
-    extension: 'https://github.com/mihirkavi/structured-event-feeds',
+    extension: 'https://github.com/mihirkavi/StructuredEventFeeds',
     capabilities: { discover: 'supported', get_event: 'supported', get_my_events: 'unsupported', register: 'handoff', cancel_registration: 'handoff', open_registration_url: 'supported' },
     notes: 'robots.txt is respected. Sources without structured data are reported, not guessed.',
   },
@@ -71,7 +71,7 @@ export const PROVIDER_CAPABILITIES: ProviderCapability[] = [
     name: 'Cal.com (connected to iCloud)',
     role: 'calendar',
     access: 'Cal.com API v2 busy times across connected calendars (needs CALCOM_API_KEY)',
-    extension: 'https://github.com/mihirkavi/calcom-availability',
+    extension: 'https://github.com/mihirkavi/CalcomAvailability',
     capabilities: { discover: 'unsupported', get_event: 'unsupported', get_my_events: 'unsupported', register: 'unsupported', cancel_registration: 'unsupported', open_registration_url: 'unsupported' },
     notes: 'Read-only availability. Cal.com cannot create arbitrary events on iCloud, so holds go to the Open Media plan calendar you subscribe to.',
   },
@@ -103,7 +103,7 @@ export interface DiscoveryRequest {
 }
 
 const PROVIDER_TIMEOUT_MS = 12_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; OpenMediaEvents/0.1; +https://github.com/Manifest-Startup/open-media)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; OpenMediaEvents/0.1; +https://github.com/Manifest-Startup/OpenMedia)';
 
 export class ProviderRouter {
   private readonly luma = new LumaDiscoveryClient({ userAgent: USER_AGENT, timeoutMs: 9_000 });

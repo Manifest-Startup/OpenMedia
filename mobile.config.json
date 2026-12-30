@@ -4,7 +4,7 @@
   "name": "Open Media",
   "kind": "expo",
   "appRoot": ".",
-  "repository": "Manifest-Startup/open-media",
+  "repository": "Manifest-Startup/OpenMedia",
   "expo": {
     "owner": "mihirkavishwar",
     "slug": "convo",

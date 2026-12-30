@@ -12,7 +12,7 @@
 
 ## What needs a different name
 
-- **Forks and hosted versions** that change the code, or that you run as a service for others, must use a name and logo of their own that are not confusingly similar to Open Media (for example, not "Open Media Pro" or "OpenMedia+"). Keep the attribution line that the [NOTICE](NOTICE) requires: `Based on Open Media (https://github.com/Manifest-Startup/open-media) by Mihir Kavishwar.`
+- **Forks and hosted versions** that change the code, or that you run as a service for others, must use a name and logo of their own that are not confusingly similar to Open Media (for example, not "Open Media Pro" or "OpenMedia+"). Keep the attribution line that the [NOTICE](NOTICE) requires: `Based on Open Media (https://github.com/Manifest-Startup/OpenMedia) by Mihir Kavishwar.`
 - **App store listings, domain names and social accounts** for your version must not use "Open Media" as their name.
 
 ## Always
@@ -22,6 +22,6 @@
 
 ## Questions and permission
 
-For anything not covered here, open an issue at [github.com/Manifest-Startup/open-media/issues](https://github.com/Manifest-Startup/open-media/issues) or use the [contact page](https://api.openmedia.site/contact).
+For anything not covered here, open an issue at [github.com/Manifest-Startup/OpenMedia/issues](https://github.com/Manifest-Startup/OpenMedia/issues) or use the [contact page](https://api.openmedia.site/contact).
 
 This policy may be updated; the version in the `main` branch applies.
