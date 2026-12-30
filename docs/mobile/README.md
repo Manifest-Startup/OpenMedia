@@ -27,7 +27,7 @@ Production secrets live only in the EAS `production` environment with Secret vis
 ## Lifecycle
 
 1. Branch → implement → `mobile test all` (typecheck, unit, integration) → PR.
-2. PR: GitHub `mobile-validate` gate; EAS `preview` workflow (reuses a build when the fingerprint matches); optional `mobile test e2e` (Maestro on EAS) and `mobile test agentic --cloud`.
+2. PR: run `npm run mobile -- test all` locally before pushing (there is no GitHub Actions gate; `mobile release prepare` runs the same local gates, so never prepare a release with `--skip-checks`); EAS `preview` workflow (reuses a build when the fingerprint matches); optional `mobile test e2e` (Maestro on EAS) and `mobile test agentic --cloud`.
 3. Merge to main (protected; code-owner review).
 4. `mobile release plan` decides: nothing, OTA (staging → production), or native iOS/Android builds. A matching fingerprint alone never authorizes a production OTA: the matching build must be live in the stores, and the change must be allowed by store policy.
 5. `mobile release prepare` (local gates, plan, release-notes draft, manifest) → `mobile release verify` (exact commit on main, required GitHub checks green) → `mobile release request`.

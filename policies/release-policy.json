@@ -1,9 +1,7 @@
 {
   "$schema": "../tools/mobile/schemas/release-policy.schema.json",
   "schemaVersion": "1.0",
-  "requiredChecks": [
-    "mobile-validate"
-  ],
+  "requiredChecks": [],
   "releaseBranch": "main",
   "productionApproval": "github-environment",
   "githubEnvironment": "production",
